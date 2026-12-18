@@ -127,7 +127,7 @@ export class Battle{
  spawn(side,i,p,spec=roster[i],delay=0,source=i,foot=false,owner=side){
   const hp=foot?435:spec.hp
   const a={...spec,i,side,owner,source,uid:++this.serial,x:p.x,z:p.z,l:p.l??laneOf(p.z),
-   hp,maxhp:hp,barrier:i===7?340:0,body:bodySize(i),foot,
+   hp,maxhp:hp,barrier:i===7?340:0,body:spec.mini?.18:bodySize(i),foot,
    q:0,charge:spec.charge||1,ultimate:canCast(i),cast:0,healIn:3,launch:.1,
    cd:.14,walk:0,angle:side*Math.PI/2,deploy:delay,delay,taunt:i===14?2:0,
    hits:0,running:0,epoch:0,ramp:0,rescue:true,flash:0,overdrive:0,
@@ -166,6 +166,11 @@ export class Battle{
   if(a.structure)this.tower(a.side,2).awake=true
   this.emit('death',a)
   if(a.i===22&&!a.foot)this.spawn(a.side,22,a,roster[22],.23,22,true,a.owner)
+  if(a.i===33&&!a.mini){
+   const mini={...roster[33],mini:true,hp:185,dmg:54,speed:1.71,range:.84,rate:.82}
+   this.emit('burst',a,{r:1.03,tone:a.tone})
+   for(const d of [-.37,.37])this.spawn(a.side,33,{x:a.x,z:a.z+d},mini,.18,33,false,a.owner)
+  }
   if(a.i===26)this.cats(a,1)
  }
  heal(a,b,n){

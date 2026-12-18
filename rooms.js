@@ -2,12 +2,12 @@
 // Coordinates are hundredths of a world unit. Positive uid means 'cast this unit'.
 import {rank} from './loot.js'
 import {draftPairs} from './bot.js'
-export const protocol=8
+export const protocol=9
 export const seatsFor=mode=>mode==='teams'?[1,2,-1,-2]:[1,-1]
 export const maxTicks=18000
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
 const validDeck=d=>Array.isArray(d)&&d.length===8&&new Set(d).size===8&&d.every(i=>integer(i,0,rank.length-1))
-function validStream(through,actions,deck){
+export function validStream(through,actions,deck){
  if(!integer(through,0,maxTicks)||!Array.isArray(actions)||actions.length>480)return false
  let last=1
  for(const row of actions){
@@ -58,7 +58,9 @@ async function request(cache,body){
   const [player,stream]=await Promise.all([get('p'+n),op==='sync'?get(key(n)):null])
   players[n]=player;streams[n]=stream
  }
- const [closed]=await Promise.all([get('closed'),...seatsFor(body.mode).map(load)])
+ const quick=n=>'q'+round+':'+n
+ const listen=op==='sync'&&body.started&&!body.direct&&!body.mode
+ const [closed,early]=await Promise.all([get('closed'),listen?get(quick(body.seat===-1?1:-1)):null,...seatsFor(body.mode).map(load)])
  // A transient cache miss is not evidence that somebody left. In particular,
  // never hand a guest's seat to a new invitee based on a single empty read.
  if(!players[1])players[1]=await get('p1')
@@ -112,6 +114,11 @@ async function request(cache,body){
   if(op==='pick')return ok(info)
  }
  if(op==='resume'||op==='join')return ok({...info,own:await get(key(seat))})
+ if(op==='urgent'&&mode==='duel'&&validStream(through,actions,info.deck)){
+  // Separate short-lived preview so it never races a slower durable write.
+  await put(quick(seat),{seat,through,actions},4)
+  return ok({ok:true})
+ }
  if(op!=='sync'||!validStream(through,actions,info.deck))return fail(400,'Проверьте версию игры и ходы')
  if(player.pending)await put('p'+seat,{...player,pending:false})
  const prev=streams[seat],offset=body.offset??0
@@ -128,6 +135,18 @@ async function request(cache,body){
  }
  const count=Object.keys(peers).length+1
  const reply={peers,count,ready:count===seats.length,delta:true}
+ if(mode==='duel'&&early?.seat===-seat&&early.through>streams[-seat]?.through)reply.early=early.actions
+ // Relay only data-channel descriptions to the authenticated opponent.
+ const remote=seats.length===2?streams[-seat]?.signal:null
+ if(remote&&remote.id!==body.received)reply.signal=remote
+ let signal=prev?.signal
+ const proposal=body.signal
+ if(mode==='duel'&&typeof proposal?.id==='string'&&/^[a-f0-9]{16}$/.test(proposal.id)&&
+    typeof proposal.sdp==='string'&&proposal.sdp.length<=6000&&proposal.sdp.startsWith('v=0')&&proposal.sdp.includes('m=application ')&&
+    proposal.sdp.split(/\r?\n/).filter(l=>l.startsWith('m=')).every(l=>l.startsWith('m=application '))){
+  signal={id:proposal.id,sdp:proposal.sdp}
+  reply.savedSignal=signal.id
+ }
  const now=Date.now(),entered=prev?.entered??now
  // Anchor both simulation clocks to the arrival of the last participant.
  if(reply.ready&&!body.started)reply.age=now-Math.max(entered,...seats.filter(n=>n!==seat).map(n=>streams[n].entered))
@@ -139,10 +158,10 @@ async function request(cache,body){
    if(prev.actions[offset+k].some((n,j)=>n!==actions[k][j]))return fail(409,'Откройте матч только в одной вкладке')
   }
  }
- if(!prev||through>prev.through){
+ if(!prev||through>prev.through||signal?.id!==prev.signal?.id){
   const full=offset?prev.actions.slice(0,offset).concat(actions):actions
   const latency=integer(body.latency,0,500)?body.latency:0
-  await put(key(seat),{through,actions:full,deck:info.deck,latency,entered},1800)
+  await put(key(seat),{through,actions:full,deck:info.deck,latency,entered,signal},1800)
  }
  return ok(reply)
 }

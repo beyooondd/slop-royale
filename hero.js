@@ -1,3 +1,4 @@
+import {slop} from './slop.js'
 import {duo} from './duo.js'
 import {wolf,goose,capybara} from './mascots.js'
 import {menagerie} from './menagerie.js'
@@ -377,6 +378,7 @@ function limb(b,i,s,h,arms,legs){
 import {artes} from './artes.js'
 export function hero(i){
  if(i===32)return duo()
+ if(i===33)return slop()
  if(i===30)return artes()
  if(i===11)return wolf()
  if(i===13)return capybara()

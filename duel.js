@@ -1,3 +1,4 @@
+import {directLink,preview,commit} from './direct.js'
 import {protocol,randomId,roomRequest,fileCache,maxTicks,seatsFor} from './rooms.js'
 // Never speculate through a prolonged disconnect. At 30 Hz this bounds
 // both the correction cost and the amount of unconfirmed gameplay.
@@ -100,6 +101,7 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
   return info
  }
  function round(number,joined,failure,points=[0,0],progress=()=>{},checkpoint=null){
+  session?.link?.close()
   save(number,points)
   const prev=number===resume?.round?info.own:null
   const s=session={tick:0,through:prev?.through||0,inputs:prev?.actions||[],queued:[],
@@ -114,6 +116,11 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
   // Bound speculation by the slowest confirmed stream, never by GPU frame rate.
   function clock(now){
    return Math.max(0,Math.floor((now-s.epoch)*.03))
+  }
+  function changed(tick,added){
+   if(!checkpoint||tick>s.tick)return
+   s.rewind=Math.min(s.rewind,tick)
+   for(const row of added)if(row[0]<=s.tick)s.late.add(row)
   }
   async function sync(){
    if(closed||session!==s)return
@@ -139,7 +146,8 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
     // Small full journals tolerate cache misses without waiting an extra RTT.
     const offset=checkpoint?0:ack
     result=await post('sync',{round:number,started:s.joined,through,latency:Math.round(rtt),
-     offset,seen,actions:s.inputs.slice(offset)})
+     seat:checkpoint?seat:undefined,direct:s.link?.open||undefined,
+     signal:s.link?.signal,received:s.link?.received,offset,seen,actions:s.inputs.slice(offset)})
     if(result.retry){
      result=null
      failures++
@@ -161,14 +169,7 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
     for(const [n,peer] of Object.entries(result.peers||{})){
      const known=s.peers[n]
      if(!known)s.peers[n]=peer
-     else if(peer.through>known.through){
-      if(checkpoint&&peer.actions.length&&peer.actions[0][0]<=s.tick){
-       s.rewind=Math.min(s.rewind,peer.actions[0][0])
-       for(const row of peer.actions)if(row[0]<=s.tick)s.late.add(row)
-      }
-      known.actions.push(...peer.actions)
-      known.through=peer.through;known.latency=peer.latency
-     }
+     else if(peer.through>known.through)commit(known,peer,changed)
     }
     if(common()>before)lastProgress=performance.now()
     if(!s.joined&&result.count&&lastCount!==result.count){
@@ -179,10 +180,18 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
      s.joined=true
      const decks={[seat]:info.deck}
      for(const n of others)decks[n]=s.peers[n].deck
+     if(checkpoint&&!file&&mode==='duel'){
+      s.link=directLink(seat===1,()=>s.inputs,rows=>{
+       if(!s.recover&&session===s)preview(s.peers[-seat],rows,changed)
+      })
+     }
      joined(decks[-side],decks)
      lastProgress=performance.now()
      s.epoch=start+elapsed/2-Math.max(0,result.age||0)
     }
+    if(result.early&&s.joined&&!s.recover&&checkpoint)preview(s.peers[-seat],result.early,changed)
+    s.link?.acknowledge(result.savedSignal)
+    s.link?.accept(result.signal)
    }
    const now=performance.now()
    if(now-lastProgress>(s.joined?90000:300000))return failure('Время ожидания истекло')
@@ -191,6 +200,12 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
    const delay=failures?Math.min(2000,failures*350):!s.joined?Math.max(120,rtt*1.5):
     s.inputs.length>sent||s.queued.length||result?.resend?0:Math.max(0,interval-(now-start))
    if(!closed&&session===s)timer=setTimeout(sync,delay)
+  }
+  s.priority=()=>{
+   if(s.link?.open)s.link.send()
+   else if(busy&&!file&&mode==='duel'&&rtt>70){
+    post('urgent',{round:number,through:s.through,actions:s.inputs}).catch(()=>{})
+   }
   }
   s.flush=()=>{
    if(!busy&&!failures){clearTimeout(timer);sync()}
@@ -208,6 +223,7 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
    if(s.through>=horizon+6||s.tick>=maxTicks)return false
    s.through=Math.max(s.tick,s.through)+1
    s.inputs.push([s.through,...action])
+   s.priority()
   }else session.queued.push(action)
   session.flush()
   return true
@@ -229,7 +245,7 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
     }
     s.tick++
     for(const n of seats){
-     const actions=n===seat?s.inputs:s.peers[n].actions
+     const actions=n===seat?s.inputs:s.peers[n].early||s.peers[n].actions
      while(actions[s.cursor[n]]?.[0]===s.tick){
       const row=actions[s.cursor[n]++]
       const [,i,x,z,uid]=row
@@ -266,6 +282,6 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
   get confirmedTick(){
    return session?.joined?Math.min(session.ackTick,...others.map(n=>session.peers[n].through)):0
   },
-  finish(){session=null;mark(null);clearGuest()},
-  close(notify=true){closed=true;session=null;mark(null);if(notify){clearGuest();post('leave',{round:0}).catch(()=>{})}}}
+  finish(){session?.link?.close();session=null;mark(null);clearGuest()},
+  close(notify=true){session?.link?.close();closed=true;session=null;mark(null);if(notify){clearGuest();post('leave',{round:0}).catch(()=>{})}}}
 }

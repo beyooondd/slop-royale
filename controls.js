@@ -52,8 +52,9 @@ export function controls({stage,view,cards,active,canUse,hover,play,cancel,inspe
   card.ondragstart=()=>false
   card.oncontextmenu=e=>{
    e.preventDefault()
+   if(e.pointerType==='touch')return
    if(press||selected>=0)clear()
-   else if(e.pointerType!=='touch')inspect(i)
+   else inspect(i)
   }
  }
  view.onpointerdown=e=>{
@@ -77,7 +78,11 @@ export function controls({stage,view,cards,active,canUse,hover,play,cancel,inspe
   const current=press
   // Touch browsers sometimes coalesce the entire drag into down/up events.
   current.moved||=Math.hypot(e.clientX-current.x,e.clientY-current.y)>9
-  if(current.fromCard&&!current.moved){
+  // A thumb often travels more than 9px while tapping the same card.
+  // Keep the selection unless the pointer actually left that card.
+  const releasedOnCard=current.fromCard&&cards[selected]?.contains(document.elementFromPoint(e.clientX,e.clientY))
+  if(current.fromCard&&(!current.moved||releasedOnCard)){
+   cards[selected].classList.remove('dragging')
    press=null
    if(current.same)clear()
    return
@@ -85,8 +90,12 @@ export function controls({stage,view,cards,active,canUse,hover,play,cancel,inspe
   if(!active()){clear();return}
   aim(e)
   const pos=cursor,i=selected
+  press=null
+  if(pos&&i>=0&&play(i,pos)===false){
+   cards[i].classList.remove('dragging')
+   return
+  }
   clear()
-  if(pos&&i>=0)play(i,pos)
  })
  const abort=e=>{if(e.pointerId===press?.id)clear()}
  stage.addEventListener('lostpointercapture',abort)

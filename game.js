@@ -1,5 +1,6 @@
 import {mix} from './sound.js'
 import portraits from './art/portraits.js'
+import portraitSlop from './art/slop.jpg'
 import portraitDuo from './art/duo.jpg'
 import portraitP from './art/mister-p.jpg'
 import {Battle,hz,keepHP} from './battle.js'
@@ -99,7 +100,7 @@ for(let i=0;i<roster.length;i++){
  let model
  Object.defineProperty(models,i,{get:()=>model??=seeded(317+i,()=>indexed(occlude(hero(i))))})
 }
-const pictures=[...portraits,portraitP,portraitDuo].map(src=>'url('+src+')')
+const pictures=[...portraits,portraitP,portraitDuo,portraitSlop].map(src=>'url('+src+')')
 $('left').querySelector('i').style.backgroundImage=pictures[0];$('right').querySelector('i').style.backgroundImage=pictures[1]
 
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
@@ -705,7 +706,7 @@ function order(seat,i,x,z,uid){
 function issue(i,x,z,uid=0){
  const check=game.check(seatMe,i,x,z,uid)
  const key=uid?-uid:i
- if(!check.ok||pending.has(key))return hint(check.reason||'Ход уже отправлен')
+ if(!check.ok||pending.has(key)){hint(check.reason||'Ход уже отправлен');return false}
  playing=true;hint('')
  if(duel){
   if(duel.command(i,x,z,uid))pending.add(key)
@@ -750,7 +751,7 @@ const input=controls({
   hint('Недостаточно энергии · нужно '+roster[i].cost,1);return false
  },
  hover:(i,p)=>aim.show(game,seatMe,i,p),
- play:(i,p)=>{const {x,z}=viewpoint.world(p,sideMe);issue(i,x,z)},
+ play:(i,p)=>{const {x,z}=viewpoint.world(p,sideMe);return issue(i,x,z)},
  cancel:()=>aim.clear(),
  inspect:i=>{if(!duel&&!game.stop)galleryView(i)},
  selectSound:()=>{hint('');note(590,.18,.04,830)},
