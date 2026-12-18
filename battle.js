@@ -9,7 +9,7 @@ const sideState=deck=>({
  deck:deck.slice(),mana:6,lock:0,stats:roster.map(cardStats),spent:0,wasted:0
 })
 export const bodySize=i=>i===30?.5:i===32?.46:[19,21,23].includes(i)?.213:[2,13,20,22].includes(i)?.385:roster[i]?.stationary?.53:.306
-export const scaleOf=i=>i===30?1.13:[19,21,23].includes(i)?.52:[0,1,3,6,32].includes(i)?.94:[2,4,5,13,18,22,25,26].includes(i)?.85:.762
+export const scaleOf=i=>i===30?1.13:[19,21,23].includes(i)?.52:[0,1,3,6,32,38].includes(i)?.94:[2,4,5,13,18,22,25,26].includes(i)?.85:.762
 export function randomStream(seed){
  let s=seed>>>0
  return ()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}
@@ -138,7 +138,7 @@ export class Battle{
   this.emit('spawn',a)
   return a
  }
- damage(a,b,n,skill=false){
+ damage(a,b,n,skill=false,reflected=false){
   if(!b.hp||!n||b.side===1&&this.practice?.safe)return
   const cap=b.structure&&skill?(a.radius?.3:.4):1
   const raw=n*cap*(b.ward>0?.55:1),before=b.hp,armor=b.barrier
@@ -156,6 +156,13 @@ export class Battle{
    b.rescue=false;grantShield(b,380);this.emit('shield',b)
   }
   this.emit('hit',b,{a,lost,skill})
+  // Reflect actual damage once, including a lethal hit. Snapshot targets
+  // before deaths can spawn more units, and never reflect another mirror.
+  if(!reflected&&b.mirror>0&&lost>0){
+   const targets=this.foes(b)
+   this.emit('mirror',b,targets)
+   for(const enemy of targets)this.damage(b,enemy,lost,true,true)
+  }
   if(!b.hp){
    if(stat)stat.kills++
    this.death(b)
@@ -327,6 +334,7 @@ export class Battle{
    case 14:area(a,2,180,t=>bump(t,x,z,1.38));break
    case 18:a.overdrive=4;break
    case 20:area(a,2.27,365,t=>bump(t,x,z,1.1));break
+   case 38:a.mirror=4;break
    case 37:
     for(const t of enemies)if(inOutage(a,t)){
      interrupt(t,1.2)
@@ -444,6 +452,7 @@ export class Battle{
    if(!a.deploy)this.emit('land',a)
    return
   }
+  if(a.mirror>0)a.mirror=max(0,a.mirror-dt)
   a.slow=max(0,a.slow-dt);a.stun=max(0,a.stun-dt)
   if(!a.structure){
    a.jump=max(0,a.jump-dt);a.swing=max(0,a.swing-dt/.52);a.cast=max(0,a.cast-dt)

@@ -2,6 +2,7 @@ import {friends} from './friends.js'
 import {emblem,woodIcon} from './relics.js'
 import {mix} from './sound.js'
 import portraits from './art/portraits.js'
+import portraitAmir from './amirCard.js'
 import portraitMax from './art/messenger.jpg'
 import portraitSlop from './art/slop.jpg'
 import portraitDuo from './art/duo.jpg'
@@ -103,7 +104,7 @@ for(let i=0;i<roster.length;i++){
  let model
  Object.defineProperty(models,i,{get:()=>model??=seeded(317+i,()=>indexed(occlude(hero(i))))})
 }
-const pictures=[...portraits,portraitP,portraitDuo,portraitSlop,emblem(false),emblem(true),woodIcon(),portraitMax].map(src=>'url('+src+')')
+const pictures=[...portraits,portraitP,portraitDuo,portraitSlop,emblem(false),emblem(true),woodIcon(),portraitMax,portraitAmir].map(src=>'url('+src+')')
 $('left').querySelector('i').style.backgroundImage=pictures[0];$('right').querySelector('i').style.backgroundImage=pictures[1]
 
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
@@ -133,7 +134,7 @@ const bank={
 }
 let lineup=bank.deck,rival=bank.deck
 const rarityColor=['#daf9ff','#42c6ff','#f875ff','#ffcb39']
-const badge=i=>'<span class="rank rank'+rank[i]+'">'+rarity[rank[i]]+'</span>'
+const badge=i=>'<span data-hero="'+i+'" class="rank rank'+rank[i]+'">'+rarity[rank[i]]+'</span>'
 let bot=modes.easy,duel=null,sideMe=1,home=true,firstMap=0,roundNo=0,points=[0,0],loot=null,openedAt=-1,waiting=false
 let gallery=-1,turn=0,trial=0,playing=false,done=false,tm=0,hintEnd=0,ending=null,endTime=0
 let game,botThink,accum=0,format='series',draftDeck=null,training=false,readyToPlay=true,spin=null
@@ -260,7 +261,7 @@ function draft(choices=draftPairs(),submit=null){
    const i=ids[submit&&seatMe<0?k-4:k],slot=document.createElement('span')
    if(i==null)slot.textContent='?'
    else{
-    slot.dataset.rank=rank[i];slot.style.backgroundImage=pictures[i]
+    slot.dataset.hero=i;slot.dataset.rank=rank[i];slot.style.backgroundImage=pictures[i]
     slot.title=roster[i].name
     slot.innerHTML='<em>'+roster[i].cost+'</em>'
     if(k===ids.length-1+(submit&&seatMe<0?4:0))slot.className='dealt'
@@ -286,7 +287,7 @@ function draft(choices=draftPairs(),submit=null){
   details.querySelector('button').onclick=()=>details.hidden=true
   for(const [pos,i] of choices[n].entries()){
    const h=roster[i],b=document.createElement('button')
-   b.className='draftCard';b.dataset.rank=rank[i]
+   b.className='draftCard';b.dataset.hero=i;b.dataset.rank=rank[i]
    b.style.setProperty('--rim',rarityColor[rank[i]])
    b.setAttribute('aria-label',h.name+', '+h.cost+' энергии. '+h.info)
    b.title=h.info
@@ -508,7 +509,7 @@ function finishRound(dif,description,welcome=false){
     const copies=prize.copies?'+'+prize.copies+' '+['','карта','карты','карты'][prize.copies]:''
     const details=[copies,prize.gain?prize.label+' +'+prize.gain+'%':''].filter(Boolean).join(' · ')
     text.innerHTML='<span class="prizeFace"></span><span class="prizeName">'+roster[prize.i].name+'<b>'+(prize.isNew?'Новый герой!':copies)+'</b><small>'+(prize.isNew?details:prize.gain?prize.label+' +'+prize.gain+'%':'')+(prize.saved?'':' • До закрытия игры')+'</small></span>'
-    text.firstChild.dataset.rank=rank[prize.i];text.firstChild.style.backgroundImage=pictures[prize.i]
+    text.firstChild.dataset.hero=prize.i;text.firstChild.dataset.rank=rank[prize.i];text.firstChild.style.backgroundImage=pictures[prize.i]
     text.firstChild.style.borderColor=rarityColor[rank[prize.i]]
     text.querySelector('.prizeName').insertAdjacentHTML('afterbegin',badge(prize.i))
    }
@@ -612,13 +613,14 @@ const practiceMode=practice({
 const cards=roster.map((h,i)=>{
  const el=document.createElement('button')
  el.className='card'
- el.setAttribute('aria-label',h.name);el.dataset.rank=rank[i]
+ el.setAttribute('aria-label',h.name);el.dataset.hero=i;el.dataset.rank=rank[i]
  el.innerHTML='<div style="background-image:'+pictures[i]+'"></div><span>'+h.name+'</span><i>'+h.cost+'</i><em hidden><b></b></em>'
  return el
 })
 const myTeam=()=>game.teams[seatMe]
 function renderHand(replaced=-1){
  const next=myTeam().deck[4]
+ $('upcoming').dataset.hero=next
  $('upcoming').dataset.rank=rank[next]
  $('upcoming').style.backgroundImage=pictures[next]
  $('upcoming').textContent=roster[next].name
@@ -877,7 +879,7 @@ function galleryView(i){
  modal.hidden=false;modal.className='show';hud.hidden=true
  let h=duel?roster[i]:bank.values(i)
  studio.add(models[i]);halo.material.color.set(h.tone);studio.background=C(0x0d1529)
- modal.innerHTML='<div class="panel"><div id="tabs">'+pictures.map((src,j)=>'<button data-rank="'+rank[j]+'" aria-label="'+roster[j].name+'" style="background-image:'+src+';'+(j===i?'border-color:#ffe295':'')+'"></button>').join('')+'</div><small>'+h.job+'　 •　'+h.cost+' энергии</small>'+badge(i)+'<h1>'+h.name+'</h1><p>'+(h.radius?'Радиус '+h.radius:'Здоровье '+h.hp)+'　　 Урон　'+h.dmg+'</p>'+(h.bonus&&Object.values(h.bonus).some(Boolean)?'<p class="boost">Здоровье +'+h.bonus.hp+'% · Атака +'+h.bonus.dmg+'% · Заряд +'+h.bonus.charge+'%</p>':'')+'<small>'+h.skill+'</small><p>'+h.info+'</p><button class="action" id="attack">Показать атаку</button><p style="text-align:center;font-size:1.64cqh">Потяните за модель, чтобы повернуть</p></div><button class="round">×</button>'
+ modal.innerHTML='<div class="panel"><div id="tabs">'+pictures.map((src,j)=>'<button data-hero="'+j+'" data-rank="'+rank[j]+'" aria-label="'+roster[j].name+'" style="background-image:'+src+';'+(j===i?'border-color:#ffe295':'')+'"></button>').join('')+'</div><small>'+h.job+'　 •　'+h.cost+' энергии</small>'+badge(i)+'<h1>'+h.name+'</h1><p>'+(h.radius?'Радиус '+h.radius:'Здоровье '+h.hp)+'　　 Урон　'+h.dmg+'</p>'+(h.bonus&&Object.values(h.bonus).some(Boolean)?'<p class="boost">Здоровье +'+h.bonus.hp+'% · Атака +'+h.bonus.dmg+'% · Заряд +'+h.bonus.charge+'%</p>':'')+'<small>'+h.skill+'</small><p>'+h.info+'</p><button class="action" id="attack">Показать атаку</button><p style="text-align:center;font-size:1.64cqh">Потяните за модель, чтобы повернуть</p></div><button class="round">×</button>'
  modal.querySelector('.round').onclick=close
  ;[...$('tabs').children].forEach((el,j)=>el.onclick=()=>galleryView(j))
  $('attack').onclick=()=>{trial=1;note(420,.44,.06,73,'triangle')}

@@ -11,7 +11,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
  const $=id=>document.getElementById(id),root=$('album'),clones=[]
  let page=0,filter=0
  let selected=0,model,placing=false,angle,attack=0,pointer
- const order=[37,34,35,36,33,32,30,...pictures.map((_,i)=>i).filter(i=>![30,32,33,34,35,36,37].includes(i))]
+ const order=[38,37,34,35,36,33,32,30,...pictures.map((_,i)=>i).filter(i=>![30,32,33,34,35,36,37,38].includes(i))]
  const ready=h=>h.owned&&h.need&&h.copies>=h.need
  function notify(){
   $('albumBtn').querySelector('i').hidden=!bank.welcome&&!pictures.some((_,i)=>ready(bank.values(i)))

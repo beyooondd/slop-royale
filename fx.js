@@ -141,6 +141,18 @@ export function battleEffects(scene,camera,note){
   note(783,.18,.026,952,'sine',.68)
  }
  function shot(a,b,duration){
+  if(a.i===38){
+   const start=center(a),end=V(),core=new T.Mesh(new T.SphereGeometry(.182,14,10),mat(0x05010a))
+   const aura=glow(scene,0x972dff,0,0,0,1.52,1.46)
+   const ring=new T.Mesh(new T.TorusGeometry(.216,.026,6,24),mat(0xe770ff))
+   add(core,duration,t=>{
+    core.position.lerpVectors(start,end.set(b.x,height(b),b.z),t)
+    core.position.y+=.39*sin(PI*t);aura.position.copy(core.position);ring.position.copy(core.position)
+    ring.rotation.set(t*8,t*13,t*5)
+   })
+   add(ring,duration,()=>{});add(aura,duration,()=>{})
+   note(325,.28,.067,46,'triangle');return
+  }
   if(a.i===37)return messageShot(a,b,duration)
   const from=center(a),to=V(),c=a.structure?real(a.side):a.tone
   const o=new T.Mesh(a.structure?new T.SphereGeometry(.098,9,8):new T.OctahedronGeometry(.091),mat(c))
@@ -232,6 +244,13 @@ export function battleEffects(scene,camera,note){
   }
  }
  function ultimate(a){
+  if(a.i===38){
+   note(170,.9,.16,39,'triangle')
+   for(const s of [-1,1]){
+    const o=new T.Mesh(new T.TorusGeometry(.76,.044,6,48),mat(s>0?0xf094ff:0x260244))
+    add(o,4,t=>{o.position.set(a.x,.94,a.z);o.rotation.set(.96,t*16*s,.22);o.visible=!!a.hp&&a.mirror>0})
+   }
+  }
   if(a.i===37)return outage(a)
   rumble=.084
   blast(a.x,a.z,a.tone,a.i===32?2.8:1.55)
@@ -270,6 +289,10 @@ export function battleEffects(scene,camera,note){
  }
  function event(type,a,b){
   switch(type){
+   case 'mirror':
+    halo(a.x,1,a.z,0xbc4bff,2.4,.31)
+    for(const enemy of b)arc(a,enemy,0xb046ff,.25)
+    note(92,.27,.11,367,'triangle');break
    case 'land':blast(a.x,a.z,real(a.side),a.count?.42:.86);break
    case 'burst':blast(a.x,a.z,b.tone,b.r);break
    case 'shield':halo(a.x,.96,a.z,0xffca41,2,.65);break

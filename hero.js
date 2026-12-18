@@ -82,7 +82,7 @@ function headMesh(p,i){
  for(let s of [-1,1]){
  ball(p,flesh,s*.389,-.129,.032,.069,.119,.07,skin,22)
  ball(p,0xd37f65,s*.415,-.131,.079,.033,.076,.026,skin)
- if(i&&i!==6){ball(p,gold,s*.427,-.205,.078,.031,.034,.032,metal);rod(p,roster[i].tone,[s*.428,-.22,.075],[s*.448,-.438,.074],.023,.008,lit)}
+ if(i&&i!==6&&i!==38){ball(p,gold,s*.427,-.205,.078,.031,.034,.032,metal);rod(p,roster[i].tone,[s*.428,-.22,.075],[s*.448,-.438,.074],.023,.008,lit)}
  }
 }
 // Swept sections with a central crease and a fine dark edge
@@ -137,6 +137,28 @@ function hair(p,i){
  }
  batch(p)
 }
+function amirHair(p){
+ const shades=[0x19141e,0x231920,0x2d1f24,0x382632]
+ ball(p,shades[0],0,.302,-.035,.492,.303,.485,silk,28)
+ ball(p,shades[1],0,.085,-.219,.413,.363,.291,silk,26)
+ // Each curl bends around its local tangent and tapers toward the temple.
+ for(let row=0;row<4;row++){
+  const n=[19,18,14,8][row],r=[.422,.426,.319,.165][row]
+  for(let k=0;k<n;k++){
+   const a=TAU*(k+.41*row)/n,s=sin(a),f=cos(a),phase=k*2.39+row
+   const y=[.01+.238*f,.349,.463,.529][row]+.038*sin(phase*4)
+   const z=f*r-.011+(f>.6&&row===0?.045:0)
+   const curl=.075+.019*sin(phase)
+   const path=[]
+   for(let j=0;j<=12;j++){
+    const u=j/12,t=u*TAU*1.32+phase,dx=curl*cos(t),dy=curl*sin(t),d=.105*u-.054
+    path.push([s*(r+d)+dx*f+.027*sin(phase),y+dy+.058-.107*u,z+f*d-dx*s+.018*sin(t*2)])
+   }
+   line(p,shades[(k+row)%4],path,.056+.009*cos(phase),silk,18)
+  }
+ }
+ batch(p)
+}
 function romanHead(p){
  const black=0x181521,frame=0xeed6aa
  ball(p,black,0,.261,-.044,.477,.393,.486,silk,28)
@@ -174,11 +196,11 @@ function watch(p,x,y,z,r){
  }
  for(let a of [-1,.68])rod(p,0xffe189,[x,y,z+.06],[x+sin(a)*r*.69,y+cos(a)*r*.69,z+.06],.014,.005,lit)
 }
-function romanCoat(b){
+function romanCoat(b,dark=false){
  const coat=0x151625,trim=0x383749
  fabric(b,0x101324,[[-.21,.57,.372],[-.045,.56,.349],[.71,.56,.318],[1.33,.65,.274],[1.48,.29,.165]],.03)
  ball(b,coat,0,1.42,-.238,.712,.349,.374,silk,26)
- fabric(b,0xfff9ef,[[-.15,.294,.13,0,.28],[.28,.306,.131,0,.246],[1.1,.358,.16,0,.23],[1.39,.36,.117,0,.165],[1.568,.201,.102,0,.129]],.016)
+ fabric(b,dark?0x0b0a15:0xfff9ef,[[-.15,.294,.13,0,.28],[.28,.306,.131,0,.246],[1.1,.358,.16,0,.23],[1.39,.36,.117,0,.165],[1.568,.201,.102,0,.129]],.016)
  for(let s of [-1,1]){
   let rows=[]
   for(let i=0;i<5;i++){
@@ -189,9 +211,17 @@ function romanCoat(b){
   fabric(b,coat,rows,.022)
   line(b,trim,[[.106*s,-.22,.357],[.174*s,.73,.392],[.242*s,1.265,.332],[.38*s,1.567,.134]],.031,silk)
   line(b,0xa39ba5,[[.095*s,-.22,.37],[.169*s,.73,.414],[.231*s,1.265,.352],[.36*s,1.567,.152]],.008,metal)
-  lock(b,0xfffdf5,[[s*.127,1.557,.175],[s*.171,1.412,.296],[s*.126,1.22,.421]],.11,[0,0,1])
+  if(!dark)lock(b,0xfffdf5,[[s*.127,1.557,.175],[s*.171,1.412,.296],[s*.126,1.22,.421]],.11,[0,0,1])
   line(b,0x060915,[[s*.283,.077,.41],[s*.457,.37,.398],[s*.527,.514,.347]],.025,silk)
   for(let k=0;k<4;k++)ball(b,0xa59c92,s*(.149+.018*k),.16+k*.29,.423,.017,.017,.011,metal)
+ }
+ if(dark){
+  for(const s of [-1,1]){
+   line(b,0x302d46,[[s*.21,1.44,.274],[s*.165,1.37,.342],[0,1.314,.391]],.026,silk)
+   line(b,0x8556bd,[[s*.14,.12,.408],[s*.196,.84,.404],[s*.241,1.241,.35]],.008,lit)
+  }
+  for(const r of [.085,.046])box(b,r>.05?0x755392:0xd9aeff,.383,1.025,.437,r,r,.021,lit,.006).rotation.z=PI/4
+  batch(b);return
  }
  for(let j=0;j<3;j++)ball(b,0xc9ccd9,0,1.314-.128*j,.391,.023,.023,.015,metal)
  line(b,gold,[[-.25,1.46,.242],[-.112,.99,.428],[.012,.855,.435],[.14,1.02,.429],[.235,1.455,.222]],.01,metal)
@@ -199,7 +229,7 @@ function romanCoat(b){
  batch(b)
 }
 
-export function portrait(i){let p=group();headMesh(p,i);if(i===6)romanHead(p);else hair(p,i);return p}
+export function portrait(i){let p=group();headMesh(p,i);if(i===38)amirHair(p);else if(i===6)romanHead(p);else hair(p,i);return p}
 function blade(p,i,h){
  if(i===0||i===2){
  for(let j of [-1,1])sweep(p,gold,[[0,.184,0],[.151*j,.227,0],[.173*j,.358,0]],[.024,.018,.001])
@@ -241,7 +271,7 @@ function fabric(p,c,rows,amount=.05,mat=silk){
  mesh(p,geo(pos,ix),c,0,0,0,mat)
 }
 function outfit(b,i,h){
- if(i===6){shape(b,flesh,[[1.32,.22,.21],[1.84,.184,.174]],skin);romanCoat(b);return}
+ if(i===6||i===38){shape(b,flesh,[[1.32,.22,.21],[1.84,.184,.174]],skin);romanCoat(b,i===38);return}
  const blue=0x242f6a,coat=i?h.robe:blue,body=i===1?white:coat,trim=i?gold:0xe6ebff
  const w=i===2?1.18:i?.88:1
  shape(b,flesh,[[1.31,.345,.24],[1.52,.184,.174],[1.867,.171,.171],[1.984,.241,.205]],skin)
@@ -303,7 +333,7 @@ function outfit(b,i,h){
  batch(b)
 }
 function limb(b,i,s,h,arms,legs){
- const roman=i===6
+ const roman=i===6||i===38
  let hue=i===1?white:h.robe,trim=i?gold:white
  let leg=group(b,s*.239,0,0),knee=group(leg,0,-1.509,.092)
  legs.push([leg,knee])
@@ -342,7 +372,7 @@ function limb(b,i,s,h,arms,legs){
  }
  for(let j=0;j<2;j++)ball(el,hue,0,-.196-.263*j,0,.208-j*.026,.249,.216-j*.021,silk,18)
  cyl(el,0x19192a,0,-.632,0,.166,.134,.173,silk)
- if(s>0)watch(el,0,-.639,.158,.131)
+ if(s>0&&i===6)watch(el,0,-.639,.158,.131)
  }else{
  shape(el,night,[[-.729,.126,.131],[-.317,.206,.21]],metal)
  for(let k=0;k<4;k++)cyl(el,gold,0,-.72+.122*k,0,.144+.023*k,.139+.023*k,.025,metal)
@@ -383,6 +413,7 @@ export function hero(i){
  if(i===36)return trunk()
  if(i===34||i===35)return relic(i===35)
  if(i===33)return slop()
+ if(i===38)return textureHero(buildHero(i))
  if(i===37)return messenger()
  if(i===30)return artes()
  if(i===11)return wolf()
@@ -398,7 +429,7 @@ function buildHero(i){
  outfit(b,i,h)
  for(let s of [-1,1]){
  limb(b,i,s,h,arms,legs)
- if(i&&i!==6){
+ if(i&&i!==6&&i!==38){
  let t=group(b,s*.169,2.468,-.191);tails.push(t)
  for(let j=0;j<15;j++){
  let a=j*.413,r=.207*cos(a),z=.144*sin(a)
@@ -435,6 +466,18 @@ function buildHero(i){
  }
  batch(disk,false)
  }
+ const orb=i===38?group(arms[0][1],0,-1.47,.05):null
+ if(orb){
+  ball(orb,0x070410,0,0,0,.224,.224,.224,lit,24)
+  for(let j=0;j<3;j++){
+   tor(orb,j===0?0xf0cdff:0x9b35ff,0,0,0,.254+.046*j,.017,lit).rotation.set(.4+j,.8*j,.2)
+   for(let k=0;k<4;k++){
+    const a=TAU*k/4+j
+    mesh(orb,new T.OctahedronGeometry(.044),0xebbcff,.39*cos(a),.39*sin(a),.16*sin(j*3+k),lit)
+   }
+  }
+  batch(orb,false);glow(orb,0x981cff,0,0,-.16,1.68,.74)
+ }
  p.scale.setScalar(.302)
  p.userData.pose=(t,walk,swing,cast)=>{
  const st=sin(t*9)*walk,slash=sin(swing*PI),lift=sin(cast*PI)
@@ -444,6 +487,14 @@ function buildHero(i){
  head.rotation.y=-b.rotation.y*.83+.082*cos(2*t);head.rotation.x=.047-.124*walk+.027*sin(t*2.8)
  legs.forEach(([l,k],j)=>{l.rotation.x=(j?-1:1)*(.49*st+.133+lift*.28)-.087;l.rotation.z=j?.254:-.207;k.rotation.x=.164+.429*max(0,(j?-1:1)*st)})
  arms.forEach(([a,e],j)=>{a.rotation.x=(j?(i===0?-.32:.238):.102)+(j?1:-1)*.52*st-(j?lift*1.4:1.85*slash+lift*2.4);a.rotation.z=(j?1:-1)*(.303+.038*sin(3*t)+lift*.83+slash*.52);e.rotation.x=j?(i===0?-1.24:-.491):i===3?-1.08:-.6;e.rotation.z=j?(i===0?-.77:-.216):-.175})
+ if(orb){
+  b.rotation.y=.46-.34*slash+.09*st
+  head.rotation.y=-.83*b.rotation.y+.05*sin(2*t)
+  arms[0][0].rotation.set(-.42-.89*slash-.67*lift,.24,.31+.82*lift)
+  arms[0][1].rotation.set(-1.36+1.12*slash,-.19,.28)
+  arms[1][0].rotation.x=.12+.53*st-1.42*lift
+  orb.rotation.set(t*1.7,t*2.6,t*.83);orb.position.y=-1.52+.049*sin(4*t)-.34*slash
+ }
  if(i===6){
   b.rotation.y=-.35+.98*slash+.16*st-.46*lift
   head.rotation.y=-.77*b.rotation.y+.04*cos(3*t)

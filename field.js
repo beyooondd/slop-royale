@@ -145,6 +145,34 @@ export function targeting(scene,models,camera){
 
 // Models are pooled by card, not by side. A second cycle can deploy another
 // independently animated copy without duplicating its geometry and textures.
+// A single instanced draw per mage. Keep samples in world space so the
+// smoke follows bends in the path instead of rotating with the caster.
+function shadowWake(root){
+ const n=24,trail=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),
+  new T.MeshBasicMaterial({transparent:true,opacity:.68,depthWrite:false}),n)
+ const temp=new T.Object3D(),samples=[]
+ trail.frustumCulled=false;root.add(trail)
+ for(let j=0;j<n;j++)trail.setColorAt(j,C(j%5===1?0x853eff:j%3?0x07020e:0x240a37))
+ let last=-1
+ return (a,time)=>{
+  if(!a){samples.length=0;last=-1;trail.visible=false;return}
+  if(a.walk&&time-last>.036){
+   last=time
+   samples.unshift({x:a.x,z:a.z,time})
+   if(samples.length>n)samples.pop()
+  }
+  let count=0
+  for(const p of samples){
+   const u=(time-p.time)/.96
+   if(u>=1)break
+   const wave=p.time*43
+   temp.position.set(p.x-a.x+.14*sin(wave),.15+u*(.65+.37*cos(wave)),p.z-a.z+.19*cos(wave))
+   temp.scale.setScalar((1-u)*(count%5===1?.108:.285))
+   temp.rotation.set(wave,u*6,0);temp.updateMatrix();trail.setMatrixAt(count++,temp.matrix)
+  }
+  trail.count=count;trail.visible=!!count;trail.instanceMatrix.needsUpdate=true
+ }
+}
 export function squadView(scene,models,camera,fire){
  const members=new Map(),pool=new Map()
  let side=1,owner=1,map=0
@@ -177,7 +205,8 @@ export function squadView(scene,models,camera,fire){
   const dome=new T.Mesh(new T.SphereGeometry(1,18,12),new T.MeshBasicMaterial({color:0xffd355,opacity:.17,transparent:true,depthWrite:false,wireframe:true}))
   body.add(dome)
   const clock=disc(root,0xffda3b,.77,1,.95,.064)
-  return {root,m,body,team,base,light,dome,clock}
+  const wake=a.i===38?shadowWake(root):null
+  return {root,m,body,team,base,light,dome,clock,wake}
  }
  function remove(a){
   const v=members.get(a)
@@ -199,6 +228,7 @@ export function squadView(scene,models,camera,fire){
    const v=rig(a)
    Object.assign(v,label(a))
    scene.add(v.root)
+   v.wake?.(null)
    v.angle=a.side*1.33
    v.team.material.color.setHex(real(a.side));v.light.material.color.setHex(real(a.side))
    v.team.scale.setScalar(a.body*1.35)
@@ -252,7 +282,14 @@ export function squadView(scene,models,camera,fire){
     if(deploy)v.clock.geometry.setDrawRange(0,Math.max(3,Math.round((1-deploy)*72)*6))
     v.body.position.y=(a.flying?.85+.066*sin(t*4):0)+.59*deploy**3+sin(a.jump*PI/.37)*.62
     v.body.rotation.z=a.stun?.08*sin(36*t):0
-    v.dome.visible=shield
+    v.dome.visible=shield||a.mirror>0
+    if(v.wake){
+     v.wake(a,time)
+     v.dome.material.color.setHex(a.mirror>0?0xab55ff:0xffd355)
+     v.dome.material.opacity=a.mirror>0?.37+.15*sin(time*10):.17
+     v.dome.rotation.y=time*2
+     if(a.mirror>0)text+=' · '+Math.ceil(a.mirror)+'с'
+    }
     v.m.position.x=sin(t*59)*a.flash*.31
     const delta=a.angle-v.angle
     v.angle+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*18)

@@ -186,3 +186,24 @@
  @keyframes lastBeat{0%{color:white;scale:1.15}48%,100%{color:#ffb65c;scale:1}}
 }
 @media(prefers-reduced-motion:reduce){.announce #rushCall{animation-name:rushFade}@keyframes rushFade{80%{opacity:1}100%{opacity:0}}}
+
+/* Amir — flowing black opal */
+@property --oil{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes oilFlow{to{--oil:360deg}}
+@keyframes shadowBreath{
+ 0%,100%{opacity:.68;transform:scale(1.02) rotate(-1deg)}
+ 50%{opacity:1;transform:scale(1.075) rotate(1deg)}
+}
+[data-hero="38"]{--crude:conic-gradient(from var(--oil,0deg),#080414,#10091d 8%,#a355ff 12%,#120921 19%,#020107 27%,#204c66 31%,#62fdec 32%,#0b0420 36%,#05000b 49%,#8140f2 54%,#ed96ff 56%,#150530 60%,#03010b 72%,#151426 78%,#556ae3 82%,#10042e 87%,#080414)}
+#deck .card[data-hero="38"],.portrait[data-hero="38"],.drafting .draftCard[data-hero="38"]{
+ position:relative;isolation:isolate;background:var(--crude);outline:.28cqh solid #ae82ff;overflow:visible}
+#deck .card[data-hero="38"]{padding:.96cqh}
+#book .portrait[data-hero="38"] div{inset:.93cqh}
+:is(.card,.portrait,.draftCard)[data-hero="38"]:before{content:'';position:absolute;inset:-.6cqh;z-index:-1;border-radius:inherit;background:conic-gradient(from var(--oil,0deg),#010107,#280b5f,#000,#5905ac,#000,#281452,#010107);filter:blur(.7cqh);pointer-events:none}
+#deck .card[data-hero="38"]:after{background:#100318;border-color:#ebaeff}
+.rank[data-hero="38"]{background:linear-gradient(130deg,#030106,#391663,#050208);border:1px solid #bca3ff;color:#e8caff}
+:is(#tabs button,.rack span,.prizeFace,#upcoming)[data-hero="38"]{outline:.45cqh solid #090112;box-shadow:0 0 1.7cqh .4cqh #9440ff}
+@media(prefers-reduced-motion:no-preference){
+ :is(.card,.portrait,.draftCard)[data-hero="38"]{animation:oilFlow 3s linear infinite}
+ :is(.card,.portrait,.draftCard)[data-hero="38"]:before{animation:shadowBreath 1.9s ease-in-out infinite,oilFlow 4s linear infinite reverse}
+}
