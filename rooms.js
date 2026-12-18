@@ -59,11 +59,17 @@ async function request(cache,body){
   players[n]=player;streams[n]=stream
  }
  const [closed]=await Promise.all([get('closed'),...seatsFor(body.mode).map(load)])
+ // A transient cache miss is not evidence that somebody left. In particular,
+ // never hand a guest's seat to a new invitee based on a single empty read.
+ if(!players[1])players[1]=await get('p1')
  const host=players[1]
  if(!host)return fail(404,'Комната не найдена. Проверьте код и адрес игры.')
  if(closed)return fail(410,'Игрок покинул комнату')
  const {mode,arena}=host,seats=seatsFor(mode)
  if(mode==='teams'&&body.mode!=='teams')await Promise.all([load(2),load(-2)])
+ if(op==='join'||mode==='draft'||!seats.some(n=>players[n]?.token===token)){
+  await Promise.all(seats.filter(n=>!players[n]).map(async n=>{players[n]=await get('p'+n)}))
+ }
  let seat=seats.find(n=>players[n]?.token===token)
  if(!seat&&op==='join'){
   seat=seats.find(n=>!players[n])
@@ -73,6 +79,7 @@ async function request(cache,body){
    await put('p'+seat,players[seat],30)
   }
  }
+ if(!seat&&op==='sync'&&seats.some(n=>!players[n]))return ok({retry:true})
  if(!seat)return fail(409,'Свободных мест нет. Вернитесь из исходной вкладки.')
  const player=players[seat],side=Math.sign(seat)
  if(op==='leave'){await put('closed',true);return ok({ok:true})}
@@ -98,7 +105,10 @@ async function request(cache,body){
     const pick=players[chooser].picks[i%4]
     return pair[chooser===seat?pick:1-pick]
    })
-  }else if(op==='sync')return fail(409,'Завершите драфт')
+  }else if(op==='sync'){
+   if(body.started||player.picks)return ok({retry:true})
+   return fail(409,'Завершите драфт')
+  }
   if(op==='pick')return ok(info)
  }
  if(op==='resume'||op==='join')return ok({...info,own:await get(key(seat))})

@@ -1,17 +1,17 @@
 import * as T from 'three'
-import {PI,TAU,sin,cos,abs,max,min,pow,sqrt,R,pick,clamp,C,V,group,stone,metal,silk,skin,lit,mesh,ball,box,cyl,tor,rod,line,geo,shape,batch,glow,shade,canvas} from './mesh.js'
+import {PI,TAU,sin,cos,abs,max,min,pow,sqrt,R,pick,clamp,C,V,group,stone,metal,silk,skin,lit,mesh,ball,box,cyl,tor,rod,line,geo,shape,batch,glow,shade,terrainCanvas,paving} from './mesh.js'
 import {lanes} from './board.js'
 export {lanes}
 export const blue=0x40dbff,red=0xff4b68
 const gold=0xf5b649,wood=0x962d26,navy=0x1d2542
-function meadow(){
- const a=canvas(2048,1536,(c,w,h)=>{
+function meadow(compact){
+ const a=terrainCanvas(2048,1536,compact,(c,w,h)=>{
  c.fillStyle='#89c841';c.fillRect(0,0,w,h)
- for(let j=0;j<3200;j++){
+ for(let j=0;j<(compact?900:3200);j++){
  let x=R(0,w),z=R(0,h),r=R(8,165)
  let g=c.createRadialGradient(x,z,0,x,z,r);g.addColorStop(0,pick(['#b2d7545c','#35856666','#2365634a','#e3d97166']));g.addColorStop(1,'#58925a00');c.fillStyle=g;c.fillRect(x-r,z-r,r*2,r*2)
  }
- for(let j=0;j<78000;j++){
+ for(let j=0;j<(compact?18000:78000);j++){
  c.fillStyle=pick(['#16395126','#f0f68240','#51ac7e44','#ffffff24'])
  let x=R(0,w),z=R(0,h);c.fillRect(x,z,R(1,6),R(1,4))
  }
@@ -26,7 +26,7 @@ function meadow(){
  let d=R(.59,1.23),y=z+j*.57-.274
  c.fillStyle=pick(['#d9b677','#e1bf80','#dbb777','#d2ad71','#e1c689'])
  c.shadowColor='#172b46';c.shadowBlur=6;c.shadowOffsetY=3
- c.beginPath();c.roundRect(x,y,d-.019,.556,R(.023,.096));c.fill()
+ c.beginPath();paving(c,x,y,d-.019,.556,R(.023,.096));c.fill()
  c.shadowBlur=c.shadowOffsetY=0;c.lineWidth=.016;c.strokeStyle='#fbf1d085';c.stroke()
  if(R()<.51){c.beginPath();c.moveTo(x,y+.22);c.lineTo(x+.147,y+.25);c.lineTo(x+.265,y+.418);c.strokeStyle='#54656b61';c.stroke()}
  x+=d
@@ -59,6 +59,7 @@ function meadow(){
  if(abs(x)<6&&abs(y)<3&&R()<.8)continue
  c.fillStyle=pick(['#ffabc7','#fff2de','#f47398','#ffddbd']);c.beginPath();c.ellipse(x,y,R(.016,.047),R(.009,.021),R(0,PI),0,TAU);c.fill()
  }
+ if(compact)return
  let pixels=c.getImageData(-0,0,w,h)
  for(let k=0;k<pixels.data.length;k+=4){let f=R(-4,4);for(let j=0;j<3;j++)pixels.data[k+j]+=f}
  c.putImageData(pixels,0,0)
@@ -113,7 +114,7 @@ function bridge(p,z){
  for(let s of [-1,1])for(let y of [.15,.34,.382])line(b,y===.382?gold:0xd43b26,[-1.42,-.8,0,.8,1.42].map(x=>[x,y+.185-.092*x*x,.86*s]),y===.382?.019:.049,y===.382?metal:stone)
  batch(b)
 }
-function tree(p,x,z,r){
+function tree(p,x,z,r,compact){
  let a=group(p,x,0,z);a.scale.setScalar(r)
  rod(a,0x472a3c,[0,0,0],[.22,1.26,.084],.229,.136)
  const pts=[],cs=[]
@@ -121,7 +122,7 @@ function tree(p,x,z,r){
  let angle=k*2.39,x=sin(angle)*(k%3===0?.52:1.034),z=cos(angle),y=R(1.55,2.4)+.43*(k%3===0)
  rod(a,0x633043,[.144,.79,.063],[x*.75,y*.826,z*.69],.129,.051)
  rod(a,0x462635,[x*.75,y*.826,z*.69],[x,y,z],.057,.019)
- for(let j=0;j<(matchMedia('(pointer:coarse)').matches?172:315);j++){
+ for(let j=0;j<(compact?58:245);j++){
  let u=R(0,TAU),v=R(-1,1),w=R(.37,.927),d=sqrt(1-v*v)*w
  let X=x+d*sin(u),Y=y+v*w*.63,Z=z+d*cos(u),f=R(.048,.14),color=C(pick([0xffaecc,0xff87a9,0xffc6d9,0xf45492])).multiplyScalar(.52+.245*v+.21*(y-1.6))
  let b=R(0,TAU)
@@ -146,7 +147,7 @@ function lamp(p,x,z){
  ball(c,gold,0,1.315,0,.077,.13,.077,metal)
  batch(c);glow(c,0xff9023,0,.87,.16,2.23,.99);shade(c,0,0,1.42,1.22)
 }
-export function tower(p,side,x,z,big){
+export function tower(p,side,x,z,big,compact=false){
  let a=group(p,x,0,z),base=group(a),hue=side===1?0x1762b9:0xba213e,color=side===1?blue:red
  if(big)a.scale.setScalar(1.28)
  for(let [y,r,d,h,c] of [[.11,.732,.807,.22,0x42435a],[.265,.75,.76,.14,0xb6b0a7],[.46,.581,.69,.32,0x626678],[.652,.718,.728,.12,navy],[.74,.703,.71,.068,gold],[.945,.461,.46,.39,hue]]){
@@ -161,9 +162,9 @@ export function tower(p,side,x,z,big){
  }
  for(let j=0;j<4;j++){
  let roof=group(base);roof.rotation.y=j*PI/2
- for(let k=-8;k<=8;k++){
+ for(let k=-8;k<=8;k+=compact?2:1){
  let v=k/8,x=v*.726,y=.165*pow(abs(v),3)
- line(roof,abs(k)===8?gold:k%2?hue:C(hue).multiplyScalar(.47),[[x*.213,1.63,.151],[x*.565,1.33+y*.27,.397],[x,1.191+y,.732]],abs(k)===8?.047:.064,abs(k)===8?metal:stone,6)
+ line(roof,abs(k)===8?gold:(compact?k/2:k)%2?hue:C(hue).multiplyScalar(.47),[[x*.213,1.63,.151],[x*.565,1.33+y*.27,.397],[x,1.191+y,.732]],abs(k)===8?.047:compact?.102:.064,abs(k)===8?metal:stone,compact?4:6)
  }
  line(roof,gold,[-1,-.65,0,.65,1].map(f=>[.733*f,1.145+.171*pow(abs(f),3),.749]),.042,metal)
  ball(roof,gold,.735,1.394,.741,.061,.132,.061,metal);ball(roof,0xff7526,.654,.938,.593,.079,.139,.079,lit);cyl(roof,gold,.654,1.144,.593,.014,.014,.252,metal);batch(roof)
@@ -177,8 +178,8 @@ export function tower(p,side,x,z,big){
  batch(core);batch(base);base.rotation.y=.29;shade(a,0,0,3.54,2.87,.97)
  return {a,core}
 }
-export function garden(scene){
- let p=group(scene),water=river(p),m=meadow()
+export function garden(scene,compact=false){
+ let p=group(scene),water=river(p),m=meadow(compact)
  for(let s of [-1,1]){
  let g=new T.PlaneGeometry(9.4,15.36),u=g.attributes.uv
  for(let i=0;i<u.count;i++)u.setX(i,(u.getX(i)*9.4+(s===1?11.08:0))/20.48)
@@ -194,9 +195,9 @@ export function garden(scene){
  }
  for(let h of [.178,.49,.575])box(edge,h===.575?navy:wood,5.51*s,h,z,9.174,.077,.081)
  }
- for(let [x,z,r] of [[9.33,-4.88,1.18],[6.89,-6.32,1.06],[2.98,-6.26,1.03],[9.54,6.1,1.03],[6.783,7.36,1.13],[2.31,8.48,1.18]])tree(p,x*s,z,r)
+ for(let [x,z,r] of [[9.33,-4.88,1.18],[6.89,-6.32,1.06],[2.98,-6.26,1.03],[9.54,6.1,1.03],[6.783,7.36,1.13],[2.31,8.48,1.18]])tree(p,x*s,z,r,compact)
  for(let [x,z] of [[1.21,-4.67],[5.28,-5.27],[8.93,-3.39],[9.07,2.684],[5.48,4.44],[1.32,3.843]])lamp(p,s*x,z)
- for(let j=0;j<180;j++){
+ for(let j=0;j<(compact?46:180);j++){
  let x=R(1.18,10),z=pick([-1,1])*R(4.88,7.8)
  let radius=R(.182,.686)
  mesh(edge,new T.DodecahedronGeometry(radius,1),pick([0x274448,0x273c51,0x417068,0x245d54]),x*s,R(-.141,.186),z)
@@ -211,7 +212,7 @@ export function garden(scene){
  }
  lanes.forEach(z=>bridge(p,z))
  let pos=[],cs=[]
- for(let i=0;i<1090;i++){
+ for(let i=0;i<(compact?420:1090);i++){
  let x=R(-10,10),z=R(-6.3,5.5)
  if(abs(x)<.964||lanes.some(l=>abs(z-l)<.99)||abs(x)>7&&abs(z)<1.76)continue
  for(let j=0;j<9;j++){

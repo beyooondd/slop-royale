@@ -76,6 +76,18 @@ export function shape(p,c,rows,m=stone,n=24,pleats=0){
  for(let i=1,b=(rows.length-1)*n;i<n-1;i++)ix.push(0,i+1,i,b,b+i,b+i+1)
  return mesh(p,geo(pos,ix),c,0,0,0,m)
 }
+// Paint in the original world coordinates even on smaller device textures.
+export function terrainCanvas(w,h,compact,draw){
+ const scale=compact?.5:1
+ return canvas(w*scale,h*scale,c=>{
+  c.scale(scale,scale)
+  draw(c,w,h)
+ })
+}
+export function paving(c,x,y,w,h,r){
+ if(typeof c.roundRect==='function')c.roundRect(x,y,w,h,r)
+ else c.rect(x,y,w,h)
+}
 export function canvas(w,h,draw){
  const a=document.createElement('canvas');a.width=w;a.height=h;draw(a.getContext('2d'),w,h)
  const t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t

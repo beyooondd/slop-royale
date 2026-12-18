@@ -135,6 +135,26 @@ let game,botThink,accum=0,format='series',draftDeck=null,training=false,readyToP
 const pending=new Set(),endings=[]
 const dial=makeDial($('stage'),$('dial'),$('remaining'))
 let splash
+const draftKey='slop.solo.draft.v1'
+function savedDraft(){
+ try{
+  const data=JSON.parse(sessionStorage.getItem(draftKey))
+  if(!data||Date.now()-data.time>1800000||data.mine.length!==8||data.other.length!==8)return null
+  const cards=[...data.mine,...data.other]
+  if(new Set(cards).size===16&&cards.every(i=>Number.isInteger(i)&&roster[i]))return data
+ }catch{}
+ return null
+}
+function forgetDraft(){
+ try{sessionStorage.removeItem(draftKey)}catch{}
+}
+let compact=mobile||navigator.deviceMemory<=4
+$('resumeDraft').onclick=()=>{
+ const saved=savedDraft()
+ if(!saved)return menu()
+ compact=true;format='draft';draftDeck=saved
+ chooseBot()
+}
 fullscreen($('stage'),$('full'))
 const formats={
  series:['Серия до 3 побед','Арены меняются после каждого раунда. Сундук за победу в серии.'],
@@ -151,6 +171,10 @@ function resetSeries(){
 }
 function hint(msg='',duration=2){$('hint').textContent=msg;hintEnd=tm+duration}
 function menu(message='',keepInvite=false){
+ if(draftDeck)forgetDraft()
+ const canResume=!!savedDraft()
+ $('resumeDraft').hidden=!canResume
+ $('formatButton').hidden=canResume
  album.hide();bank.reload();album.notify()
  if(duel){duel.close(!message&&(!done||Math.max(...points)<3));duel=null;resize()}
  seatMe=sideMe=1;roomDecks=null;mode=bot;waiting=false;resetSeries();draftDeck=null
@@ -199,7 +223,9 @@ function draft(choices=draftPairs(),submit=null){
   if(n===choices.length){
    panel.hidden=true
    if(submit)return submit(picks)
-   draftDeck={mine,other};chooseBot();return
+   draftDeck={mine,other}
+   try{sessionStorage.setItem(draftKey,JSON.stringify({mine,other,time:Date.now()}))}catch{}
+   chooseBot();return
   }
   panel.innerHTML='<div class="chooser draftPick"><h1>Драфт · '+(n+1)+' / '+choices.length+'</h1><p>'+(submit?'Выбери 4 карты. Ещё 4 передаст соперник.':'Вторая карта достанется боту.')+'</p><section></section><aside></aside><button class="minor">В меню</button></div>'
   panel.querySelector('button').onclick=()=>menu()
@@ -217,7 +243,31 @@ function draft(choices=draftPairs(),submit=null){
 function chooseBot(){
  if(format==='draft'&&!draftDeck)return draft()
  bank.reload();lineup=draftDeck?.mine||bank.deck
- home=false;$('home').hidden=true;resetSeries();init();note(613,.21,.045,911)
+ resetSeries()
+ if(!draftDeck){
+  home=false;$('home').hidden=true;init();note(613,.21,.045,911)
+  return
+ }
+ // Let the browser release the picker and paint feedback before arena creation.
+ $('draft').replaceChildren()
+ $('loading').textContent='Загружаем арену…'
+ $('loading').hidden=false
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(r.getContext().isContextLost())return
+  try{
+   init()
+   home=false;$('home').hidden=true
+   $('loading').hidden=true
+   note(613,.21,.045,911)
+  }catch(error){
+   console.error(error)
+   $('loading').textContent='Не удалось открыть арену. Колоду можно восстановить после перезагрузки.'
+   const retry=document.createElement('button')
+   retry.className='minor';retry.textContent='Перезагрузить'
+   retry.onclick=()=>location.reload()
+   $('loading').append(retry)
+  }
+ }))
 }
 const filePlay=location.protocol==='file:'
 function selectNetMode(mode){
@@ -343,6 +393,7 @@ let soloWins=0
 try{soloWins=Number(localStorage.getItem('slop.solo'))%3||0}catch{}
 function finishRound(dif,description,welcome=false){
  if(done)return
+ if(draftDeck)forgetDraft()
  dial.hide();raids.clear();input.clear();done=true;playing=false
  duel?.finish()
  const win=dif>0
@@ -428,7 +479,7 @@ const maps=[]
 function enterMap(index){
  if(current)current.root.visible=false
  mapIndex=index
- current=maps[index]??=seeded(9128+index,()=>arena(scene,index))
+ current=maps[index]??=seeded(9128+index,()=>arena(scene,index,compact))
  current.root.visible=true;climate(scene,index)
  $('title').textContent=titles[index]
 
@@ -537,6 +588,7 @@ function onBattle(type,a,b){
  effects.event(type,a,b)
 }
 function init(){
+ r.shadowMap.enabled=!compact
  if(!roundNo)firstMap=mapIndex
  training||=!duel&&practiceMode.active
  const seed=duel?(parseInt(duel.id.slice(-8),16)+roundNo*719)>>>0:Math.floor(Math.random()*4294967296)
@@ -765,7 +817,7 @@ function frame(now){
  if(album.active){
  renderFrame(...album.draw(tm,dt,$('stage').clientWidth/$('stage').clientHeight))
  }else if(home){
- if(now-lastHome>=32&&$('draft').hidden&&($('rooms').hidden||!waiting)){
+ if(now-lastHome>=32&&!draftDeck&&$('draft').hidden&&($('rooms').hidden||!waiting)){
  lastHome=now
  renderFrame(...(splash??=showcase(studio,models))(tm,$('stage').clientWidth/$('stage').clientHeight))
  }

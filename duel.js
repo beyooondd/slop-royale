@@ -132,6 +132,10 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
    try{
     result=await post('sync',{round:number,started:s.joined,through:s.through,latency:Math.round(rtt),
      offset:ack,seen,actions:s.inputs.slice(ack)})
+    if(result.retry){
+     result=null
+     failures++
+    }
    }catch(e){
     if(closed||session!==s)return
     failures++

@@ -1,7 +1,7 @@
 import {trimScenery} from './visibility.js'
 import {strait} from './strait.js'
 import * as T from 'three'
-import {PI,TAU,sin,cos,abs,max,min,pow,sqrt,R,pick,clamp,C,V,group,stone,metal,silk,skin,lit,mesh,ball,box,cyl,tor,rod,line,geo,shape,batch,glow,shade,canvas} from './mesh.js'
+import {PI,TAU,sin,cos,abs,max,min,pow,sqrt,R,pick,clamp,C,V,group,stone,metal,silk,skin,lit,mesh,ball,box,cyl,tor,rod,line,geo,shape,batch,glow,shade,canvas,terrainCanvas,paving} from './mesh.js'
 import {lanes,garden,tower,blue,red} from './garden.js'
 import {sweep} from './armor.js'
 import {flatten,indexed} from './optimize.js'
@@ -22,8 +22,8 @@ function fogOfSparks(p,lava){
  obj.scale.set(lava?.013:.084,lava?.038:.011,.017).multiplyScalar(k*sin(PI*f));obj.rotation.z=lava?-.32+.44*sin(t+j):-.084;obj.updateMatrix();dust.setMatrixAt(j,obj.matrix)
  });dust.instanceMatrix.needsUpdate=true}
 }
-function groundTexture(lava){
- return canvas(2048,1664,(c,w,h)=>{
+function groundTexture(lava,compact){
+ return terrainCanvas(2048,1664,compact,(c,w,h)=>{
  c.fillStyle=lava?'#463845':'#dcab68';c.fillRect(0,0,w,h)
  for(let j=0;j<1250;j++){
  let x=R(0,w),z=R(0,h),r=R(9,173),g=c.createRadialGradient(x,z,0,x,z,r)
@@ -60,7 +60,7 @@ function groundTexture(lava){
  while(x<10.4){
  const d=R(.774,1.198),y=z+k*.586-.285
  c.fillStyle=pick(lava?['#635666','#514958','#605467','#584958','#71606b']:['#dfb374','#e4bc81','#f2ca89','#dba969','#deb372']);c.strokeStyle=lava?'#b59a9d8c':'#fff0c692'
- c.beginPath();c.roundRect(x,y,d-.026,.557,R(.034,.091));c.fill();c.lineWidth=.016;c.stroke()
+ c.beginPath();paving(c,x,y,d-.026,.557,R(.034,.091));c.fill();c.lineWidth=.016;c.stroke()
  const glaze=c.createLinearGradient(0,y,0,y+.56)
  glaze.addColorStop(0,'#fff6b342');glaze.addColorStop(.21,'#ffffff0d');glaze.addColorStop(.85,'#f8ce9700');glaze.addColorStop(1,'#2d133853')
  c.fillStyle=glaze;c.fill()
@@ -90,13 +90,14 @@ function groundTexture(lava){
  const x=R(-10.26,10.26),y=R(-8.33,8.33)
  c.fillStyle=pick(['#24132829','#f6cc852d','#fff3ad19']);c.fillRect(x,y,R(.01,.064),R(.01,.031))
  }
+ if(compact)return
  let pixels=c.getImageData(0,0,w,h)
  for(let k=0;k<pixels.data.length;k+=4){let f=R(-6,6);for(let j=0;j<3;j++)pixels.data[k+j]+=f}
  c.putImageData(pixels,0,0)
  })
 }
-function land(p,lava,time){
- const tex=groundTexture(lava)
+function land(p,lava,time,compact){
+ const tex=groundTexture(lava,compact)
  let mat=new T.MeshStandardMaterial({map:tex,bumpMap:tex,bumpScale:.056,roughness:.83})
  mat.onBeforeCompile=s=>{
  s.uniforms.stageTime=time
@@ -427,13 +428,13 @@ function sand(p){
  militaryOffice(p);lookout(p,4.814,-4.944);truck(p,6.202,4.56)
  for(let [x,z,r] of [[-9.425,-4.36,2.32],[-6.593,-5.35,1.91],[7.176,-4.932,2.44],[9.652,-3.882,1.532],[-9.14,4.684,1.87],[-6.798,5.668,2.215],[9.337,4.829,2.27],[3.937,6.292,2.017],[-2.839,6.669,2.248]])palm(p,x,z,r)
 }
-export function arena(scene,index){
+export function arena(scene,index,compact=false){
  const root=group(scene),time={value:0},lava=index===1
  let update
- if(!index)update=garden(root)
+ if(!index)update=garden(root,compact)
  else if(index===3)update=strait(root)
  else{
- land(root,lava,time)
+ land(root,lava,time,compact)
  if(lava){magma(root,time);basalt(root)}else sand(root)
  lanes.forEach(z=>crossing(root,z,lava))
  const move=fogOfSparks(root,lava)
@@ -444,7 +445,7 @@ export function arena(scene,index){
  const buildings=[]
  for(let side of [1,-1])for(let l=0;l<3;l++){
  let big=l===2,x=-side*(big?8.34:5.97),z=big?-.36:lanes[l]
- buildings.push(index?fortress(root,side,x,z,big,lava):tower(root,side,x,z,big))
+ buildings.push(index?fortress(root,side,x,z,big,lava):tower(root,side,x,z,big,compact))
  }
  for(let {a} of buildings){trimScenery(a.children[0]);flatten(a.children[0])}
  indexed(root)

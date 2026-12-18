@@ -118,3 +118,4 @@
 .draftPick .modeChoice div{width:19cqh}
 #loading{text-align:center;padding:4cqh;letter-spacing:.08em;z-index:18}
 #loading input{width:min(82cqw,90cqh);padding:1.5cqh;text-align:center;user-select:text;touch-action:auto;font:2.5cqh M}
+#home #resumeDraft{flex:2;color:#ffe56b}

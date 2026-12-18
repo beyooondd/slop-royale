@@ -79,3 +79,20 @@ test('allies share towers but spend only their own mana and cast only their own 
  assert.equal(g.all.at(-1).side,-1)
  assert.equal(g.buildings.length,6)
 })
+
+test('a missing seat read cannot evict an active player or admit an extra guest',async()=>{
+ const data=memoryCache()
+ let miss=false
+ const cache={...data,get(k){
+  if(miss&&k.endsWith(':p-1')){miss=false;return null}
+  return data.get(k)
+ }}
+ const send=(n,op,extra={})=>roomRequest(cache,{op,protocol,deck,round:0,token:String(n).repeat(32),...extra})
+ const {body:{id}}=await send(1,'create')
+ await send(2,'join',{id})
+ miss=true
+ assert.equal((await send(2,'sync',{id,through:0,actions:[]})).status,200)
+ miss=true
+ assert.equal((await send(3,'join',{id})).status,409)
+ assert.equal((await send(2,'resume',{id})).body.side,-1)
+})
