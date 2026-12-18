@@ -1,6 +1,5 @@
 import {mix} from './sound.js'
-import {screamBuffer} from './scare-audio.js'
-import {pranks} from './pranks.js'
+import portraits from './art/portraits.js'
 import portraitP from './art/mister-p.jpg'
 import {Battle,hz,keepHP} from './battle.js'
 import {makeCamera,targeting,squadView} from './field.js'
@@ -33,44 +32,55 @@ try{
  for(const k of ['music','effects'])if(Number.isFinite(saved?.[k]))settings[k]=clamp(saved[k],0,100)
  settings.muted=saved?.muted===true
 }catch{}
-let ac,mixer,voice,quietUntil=0
+let ac,mixer
 function saveMix(){
  try{localStorage.setItem('slop.audio',JSON.stringify(settings))}catch{}
  mixer?.levels()
 }
-const screams=[]
-function hush(){
- mixer?.hush()
- quietUntil=performance.now()+520
-}
-function scream(kind){
- if(!mixer||settings.muted)return
- voice?.stop()
- voice=ac.createBufferSource()
- voice.buffer=screams[kind]??=screamBuffer(ac,kind)
- voice.connect(mixer.sting)
- voice.start()
-}
 const soundIcon=()=>$('sound').innerHTML=svg('M2 9h4l6-5v16l-6-5H2z'+(settings.muted?'M15 8l3 3 3-3 1 1-3 3 3 3-1 1-3-3-3 3-1-1 3-3-3-3z':'M15 7q6 5 0 10v-3q2-2 0-4zm2-4q12 9 0 18l-1-2q10-7 0-14z'))
 soundIcon()
 function note(f,d=.23,amp=.04,end=f,type='sine',delay=0){
- if(!mixer||settings.muted||performance.now()<quietUntil)return
+ if(!mixer||settings.muted)return
  let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.03)
 }
 function unlockAudio(){
  if(!ac){
-  ac=new AudioContext()
+  try{ac=new AudioContext()}catch{return}
   mixer=mix(ac,settings)
   document.addEventListener('visibilitychange',mixer.levels)
  }
- if(ac.state==='suspended')ac.resume()
+ if(ac.state==='suspended')ac.resume().catch(()=>{})
 }
 document.addEventListener('pointerdown',unlockAudio,{capture:true})
 document.addEventListener('keydown',unlockAudio,{capture:true,once:true})
-$('sound').onclick=()=>{settings.muted=!settings.muted;if(settings.muted)voice?.stop();saveMix();soundIcon();note(740)}
+$('sound').onclick=()=>{settings.muted=!settings.muted;saveMix();soundIcon();note(740)}
 const mobile=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<540
-let r
-try{r=new T.WebGLRenderer({canvas:view,alpha:true,antialias:!mobile,powerPreference:'high-performance'})}catch(e){$('loading').textContent='Для игры нужен браузер с WebGL 2';throw e}
+function graphicsError(lost){
+ const loading=$('loading'),id=asRoomId(location.href)||previousDuel()?.id
+ loading.hidden=false
+ loading.textContent=lost?'Потеряно соединение с видеокартой.':'Для игры нужен WebGL 2. Откройте ссылку в Chrome или Safari с аппаратным ускорением.'
+ if(id){
+  const address=document.createElement('input')
+  address.readOnly=true;address.value=inviteLink(id)
+  address.setAttribute('aria-label','Ссылка на комнату')
+  address.onclick=()=>address.select()
+  loading.append(' Комната '+id.toUpperCase(),address)
+ }
+ const retry=document.createElement('button')
+ retry.className='minor';retry.textContent='Перезагрузить'
+ retry.onclick=()=>location.reload()
+ loading.append(retry)
+}
+let renderer
+try{renderer=new T.WebGLRenderer({canvas:view,alpha:true,antialias:!mobile,powerPreference:'high-performance'})}
+catch{graphicsError(false)}
+if(renderer)start(renderer)
+
+function start(r){
+view.addEventListener('webglcontextlost',event=>{
+ event.preventDefault()
+ graphicsError(true)
+})
 const scene=new T.Scene(),studio=new T.Scene(),viewpoint=makeCamera(),cam=viewpoint.camera,photocam=new T.OrthographicCamera(-1,1,1,-1,.1,50)
 lights(scene,r)
 r.shadowMap.autoUpdate=false
@@ -81,26 +91,14 @@ if(mobile){
 studio.environment=scene.environment;studio.environmentIntensity=.46
 for(let o of scene.children)if(o.isLight){let l=o.clone();l.castShadow=false;studio.add(l)}
 for(let [x,c] of [[-5,0xff5583],[5,0x538aff]]){let o=new T.DirectionalLight(c,2.4);o.position.set(x,1,-4);studio.add(o)}
-const models=roster.map((_,i)=>indexed(occlude(hero(i)))),pictures=[]
-function portraits(){
- r.setSize(300,300,false)
- for(let [i,h] of models.entries()){
- if(i===31){pictures.push('url('+portraitP+')');continue}
- studio.add(h);h.rotation.y=i%2?-.386:.45
- let y=[1.591,1.591,1.545,1.591,1.429,1.506,1.61][i],w=[.249,.249,.429,.249,.432,.327,.271][i]
- if(i>=7){y=i===18?1.02:roster[i].radius?1:i===10?1.34:1.48;w=i===18?.86:roster[i].radius?.65:i===10?.625:.535}
- if(i===11){y=1.61;w=.672}
- if(i===13){y=1.04;w=.734;h.rotation.y=-.36}
- if(i===14){y=1.52;w=.609}
- if(i>=19){y=[1.45,1.45,1.35,.91,.86,1.37,1.35,.64,.94,.96,1.03,1.58][i-19];w=[.59,.61,.532,.733,.741,.562,.77,.75,.83,.72,1.08,.64][i-19]}
- studio.background=C(roster[i].tone).multiplyScalar(.319)
- const aura=glow(studio,roster[i].tone,0,y,-.6,w*3.24,.89)
- Object.assign(photocam,{left:-w,right:w,top:w,bottom:-w});photocam.updateProjectionMatrix();photocam.position.set(0,y+.34,6);photocam.lookAt(0,y,0)
- r.render(studio,photocam)
- pictures.push('url('+view.toDataURL('image/webp',.94)+')');studio.remove(h,aura)
- }
+// Only build a rig when it is first shown. The album and deck use baked
+// portraits so loading a room never has to synchronously read back the GPU.
+const models=[]
+for(let i=0;i<roster.length;i++){
+ let model
+ Object.defineProperty(models,i,{get:()=>model??=seeded(317+i,()=>indexed(occlude(hero(i))))})
 }
-portraits()
+const pictures=[...portraits,portraitP].map(src=>'url('+src+')')
 $('left').querySelector('i').style.backgroundImage=pictures[0];$('right').querySelector('i').style.backgroundImage=pictures[1]
 
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
@@ -136,7 +134,7 @@ let gallery=-1,turn=0,trial=0,playing=false,done=false,tm=0,hintEnd=0,ending=nul
 let game,botThink,accum=0,format='series',draftDeck=null,training=false,readyToPlay=true,spin=null
 const pending=new Set(),endings=[]
 const dial=makeDial($('stage'),$('dial'),$('remaining'))
-const splash=showcase(studio,models)
+let splash
 fullscreen($('stage'),$('full'))
 const formats={
  series:['Серия до 3 побед','Арены меняются после каждого раунда. Сундук за победу в серии.'],
@@ -144,18 +142,18 @@ const formats={
  draft:['Драфт','Выбери восемь карт из пар. Остальные достанутся боту. Уровни равны.'],
  rush:['Хаос ×2','Двойная энергия со старта. Уворачивайся от бомб. В овертайме энергия ×3.']
 }
-const formatName=()=>duel?'Дуэль':formats[format][0]
+const roomNames={duel:'Дуэль 1 на 1',teams:'Бой 2 на 2',draft:'Драфт 1 на 1'}
+let netMode='duel',seatMe=1,roomDecks=null
+const formatName=()=>duel?roomNames[duel.mode]:formats[format][0]
 const series=()=>!!duel||format==='series'
 function resetSeries(){
  points=[0,0];roundNo=0;loot=null;openedAt=-1;training=false
 }
 function hint(msg='',duration=2){$('hint').textContent=msg;hintEnd=tm+duration}
-const jokes=pranks({channel:()=>duel,active:()=>active()&&gallery<0,hint,note,hush,scream,silence:()=>voice?.stop()})
-function menu(message=''){
- jokes.reset()
+function menu(message='',keepInvite=false){
  album.hide();bank.reload();album.notify()
- if(duel){duel.close(!message&&(!done||Math.max(...points)<3));duel=null}
- sideMe=1;mode=bot;waiting=false;resetSeries();draftDeck=null
+ if(duel){duel.close(!message&&(!done||Math.max(...points)<3));duel=null;resize()}
+ seatMe=sideMe=1;roomDecks=null;mode=bot;waiting=false;resetSeries();draftDeck=null
  $('stage').classList.remove('guest','online')
  done=playing=false;home=true;ending=null;dial.hide();raids.clear();input.clear()
  close();hud.hidden=true;$('home').hidden=false;$('draft').hidden=true
@@ -165,9 +163,16 @@ function menu(message=''){
  $('rooms').hidden=!message;$('homeChoices').hidden=!!message
  $('homePanel').classList.toggle('room',!!message)
  $('roomCode').value=''
+ $('roomTitle').textContent='Игра по сети'
+ $('rooms').classList.remove('invited')
+ $('manualInvite').hidden=true
  $('resume').hidden=!previousDuel()
  $('formatButton').textContent=formats[format][0]
- if(location.hash)try{history.replaceState(null,'',location.pathname)}catch{}
+ if(!keepInvite&&asRoomId(location.href))try{
+  const url=new URL(location.href)
+  url.searchParams.delete('duel');url.hash=''
+  history.replaceState(null,'',url)
+ }catch{}
 }
 function pickFormat(){
  $('draft').hidden=false
@@ -185,25 +190,27 @@ function pickFormat(){
  }
 }
 $('formatButton').onclick=pickFormat
-function draft(){
- const choices=draftPairs(),mine=[],other=[]
+function draft(choices=draftPairs(),submit=null){
+ const mine=[],other=[],picks=[]
  const panel=$('draft')
  panel.hidden=false
  function show(){
   const n=mine.length
-  if(n===8){
-   draftDeck={mine,other};panel.hidden=true;chooseBot();return
+  if(n===choices.length){
+   panel.hidden=true
+   if(submit)return submit(picks)
+   draftDeck={mine,other};chooseBot();return
   }
-  panel.innerHTML='<div class="chooser draftPick"><h1>Драфт · '+(n+1)+' / 8</h1><p>Вторая карта достанется сопернику</p><section></section><aside></aside><button class="minor">В меню</button></div>'
+  panel.innerHTML='<div class="chooser draftPick"><h1>Драфт · '+(n+1)+' / '+choices.length+'</h1><p>'+(submit?'Выбери 4 карты. Ещё 4 передаст соперник.':'Вторая карта достанется боту.')+'</p><section></section><aside></aside><button class="minor">В меню</button></div>'
   panel.querySelector('button').onclick=()=>menu()
   for(const [pos,i] of choices[n].entries()){
    const h=roster[i],b=document.createElement('button')
    b.className='modeChoice'
    b.innerHTML='<div style="background-image:'+pictures[i]+'"></div><b>'+h.name+' · '+h.cost+' ⚡</b><span>'+h.info+'</span>'
-   b.onclick=()=>{mine.push(i);other.push(choices[n][1-pos]);note(422+n*40);show()}
+   b.onclick=()=>{picks.push(pos);mine.push(i);other.push(choices[n][1-pos]);note(422+n*40);show()}
    panel.querySelector('section').append(b)
   }
-  panel.querySelector('aside').innerHTML=mine.map(i=>'<i style="background-image:'+pictures[i]+'"></i>').join('')
+  panel.querySelector('aside').innerHTML=Array.from({length:8},(_,j)=>j<n?'<i title="'+roster[mine[j]].name+'" style="background-image:'+pictures[mine[j]]+'"></i>':'<i class="empty"></i>').join('')
  }
  show()
 }
@@ -213,10 +220,46 @@ function chooseBot(){
  home=false;$('home').hidden=true;resetSeries();init();note(613,.21,.045,911)
 }
 const filePlay=location.protocol==='file:'
+function selectNetMode(mode){
+ netMode=mode
+ for(const button of $('netModes').children)button.setAttribute('aria-pressed',String(button.dataset.net===mode))
+ const help={duel:'Серия до трёх побед. Уровни и бонусы отключены.',draft:'Каждый выбирает по 4 карты из пар и отдаёт остальные сопернику.',teams:'Первые двое играют вместе против следующих двух. У каждого своя энергия.'}
+ $('roomStatus').textContent=help[mode]+(filePlay?' Локальный файл работает только во вкладках одного браузера.':'')
+}
+for(const button of $('netModes').children)button.onclick=()=>selectNetMode(button.dataset.net)
 function roomPage(){
  $('rooms').hidden=false;$('homeChoices').hidden=true;$('homePanel').classList.add('room')
  $('resume').hidden=!previousDuel()
- $('roomStatus').textContent=filePlay?'Две вкладки этого файла в одном браузере. Для разных устройств запустите сетевую версию.':'Оба игрока открывают один адрес игры. Уровни и бонусы отключены.'
+ selectNetMode(netMode)
+}
+function roomProgress(count,total){
+ if(!duel||!home)return
+ if(seatMe===1&&count<total&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
+  $('roomStatus').textContent='Игроки '+count+' / '+total+' · Эта ссылка работает только на этом компьютере. Для Wi-Fi нужен сетевой адрес сервера.'
+  return
+ }
+ const team=total===4?'Команда '+(sideMe===1?'А':'Б')+' · ':''
+ $('roomStatus').textContent=team+'Игроки '+count+' / '+total+' · '+(count===total?'Загружаем арену…':seatMe===1?'Отправьте код или ссылку друзьям.':'Ждём остальных…')
+}
+async function prepareDraft(channel,picks,attempt=0){
+ if(duel!==channel)return
+ try{
+  const state=await channel.pick(picks)
+  if(duel!==channel)return
+  if(state.ready){
+   lineup=state.deck
+   prepareDuel()
+   return
+  }
+  if(state.joined&&!state.picks)return draft(state.pairs,choices=>prepareDraft(channel,choices))
+  if(state.picks)$('roomStatus').textContent='Карты выбраны. Ждём соперника…'
+  else roomProgress(1,2)
+  setTimeout(()=>prepareDraft(channel),600)
+ }catch(err){
+  if(duel!==channel)return
+  if(attempt<4&&(!err.status||err.status>=500))return setTimeout(()=>prepareDraft(channel,picks,attempt+1),750)
+  menu(err.status?err.message:'Потеряно соединение при выборе карт')
+ }
 }
 let joining=0
 async function findGame(code,saved=null){
@@ -227,20 +270,23 @@ async function findGame(code,saved=null){
  $('createBox').hidden=true;$('resume').hidden=true
  try{
   practiceMode.resetAll();bank.reload()
-  const channel=await connectDuel(code,mapIndex,bank.deck,saved)
+  const channel=await connectDuel(code,mapIndex,bank.deck,saved,netMode)
   if(nonce!==joining){channel.close();return}
-  duel=channel;sideMe=duel.side;lineup=duel.deck;resetSeries();firstMap=duel.arena
+  duel=channel;seatMe=duel.seat;sideMe=duel.side
+  $('roomTitle').textContent=roomNames[duel.mode]
+  lineup=duel.deck;resetSeries();firstMap=duel.arena
   saved=channel.resume
   if(saved){points=saved.points;roundNo=saved.round}
-  if(sideMe===1){
+  if(seatMe===1){
    $('inviteCode').textContent=duel.id.toUpperCase()
    $('shareBox').hidden=false;$('copyRoom').textContent=filePlay?'Копировать код':'Копировать ссылку'
   }
-  $('roomStatus').textContent=saved?'Восстанавливаем ход боя…':sideMe<0?'Ожидаем создателя…':filePlay?'Откройте этот файл во второй вкладке и введите код.':'Отправьте другу ссылку или код. Ждём второго игрока…'
-  prepareDuel()
+  $('roomStatus').textContent=saved?'Восстанавливаем ход боя…':'Подключение…'
+  if(channel.mode==='draft'&&!channel.draft.ready)prepareDraft(channel)
+  else prepareDuel()
  }catch(e){
   if(nonce!==joining)return
-  if(saved&&e.status)forgetDuel()
+  if(saved&&e.status&&e.status<500)forgetDuel()
   waiting=false
   $('resume').hidden=!previousDuel()
   $('createBox').hidden=false;$('roomStatus').textContent=e.status?e.message:filePlay?'Браузер запретил локальное хранилище. Откройте сетевую версию.':'Нет связи с сервером. Повторите попытку.'
@@ -248,34 +294,35 @@ async function findGame(code,saved=null){
 }
 function prepareDuel(){
  waiting=true
- duel.round(roundNo,other=>{
-  rival=other
+ duel.round(roundNo,(other,decks)=>{
+  roomDecks=decks;rival=other
   waiting=false;home=false;$('home').hidden=true
   $('stage').classList.toggle('guest',sideMe<0);$('stage').classList.add('online')
   mapIndex=(firstMap+roundNo)%titles.length
-  init();playing=true;refresh(0)
+  resize();init();playing=true;refresh(0)
   hint('Раунд '+(roundNo+1)+'  •  '+titles[mapIndex])
- },msg=>menu(msg),points,jokes)
+ },msg=>menu(msg),points,roomProgress)
 }
 function nextRound(){
  if(waiting)return
  roundNo++
  if(duel){
   const btn=modal.querySelector('.action')
-  btn.textContent='Ждём друга…';btn.disabled=true;prepareDuel()
+  btn.textContent='Ждём остальных…';btn.disabled=true;prepareDuel()
  }else{
   mapIndex=(firstMap+roundNo)%titles.length;init();playing=true;refresh(0)
   hint('Раунд '+(roundNo+1)+'  •  '+titles[mapIndex])
  }
 }
 $('solo').onclick=chooseBot
+$('soloDraft').onclick=()=>{format='draft';draft()}
 $('pvp').onclick=roomPage
 $('createRoom').onclick=()=>findGame('')
 $('resume').onclick=()=>{const prev=previousDuel();if(prev)findGame(prev.id,prev)}
 $('joinRoom').onclick=()=>{
  const id=asRoomId($('roomCode').value)
  const prev=previousDuel()
- if(id)findGame(id,prev?.id===id&&prev.side!==1?prev:null)
+ if(id)findGame(id,prev?.id===id?prev:null)
  else $('roomStatus').textContent='Введите 10 символов или вставьте ссылку'
 }
 $('roomCode').onkeydown=e=>{if(e.key==='Enter')$('joinRoom').click()}
@@ -284,10 +331,9 @@ $('copyRoom').onclick=async()=>{
  const invite=filePlay?duel.id.toUpperCase():inviteLink(duel.id)
  try{await navigator.clipboard.writeText(invite);$('copyRoom').textContent=filePlay?'Код скопирован!':'Ссылка скопирована!'}
  catch{
-  const range=document.createRange()
-  range.selectNodeContents($('inviteCode'))
-  const selection=getSelection();selection.removeAllRanges();selection.addRange(range)
-  $('roomStatus').textContent='Скопируйте выделенный код или продиктуйте его другу'
+  const field=$('manualInvite')
+  field.hidden=false;field.value=invite;field.focus();field.select()
+  $('roomStatus').textContent='Скопируйте выделенный текст'
  }
 }
 $('backHome').onclick=()=>{joining++;menu()}
@@ -297,7 +343,6 @@ let soloWins=0
 try{soloWins=Number(localStorage.getItem('slop.solo'))%3||0}catch{}
 function finishRound(dif,description,welcome=false){
  if(done)return
- jokes.reset()
  dial.hide();raids.clear();input.clear();done=true;playing=false
  duel?.finish()
  const win=dif>0
@@ -415,7 +460,7 @@ function tuneResolution(dt){
 }
 function resize(){
  let w=$('stage').clientWidth,h=$('stage').clientHeight
- r.setPixelRatio(min(devicePixelRatio,mobile?1.5:1.55,(mobile?1300:2100)/w)*resolution);r.setSize(w,h,false)
+ r.setPixelRatio(min(devicePixelRatio,duel?1.2:mobile?1.5:1.55,(duel?(mobile?1024:1536):mobile?1300:2100)/w)*resolution);r.setSize(w,h,false)
  let aspect=w/h;Object.assign(photocam,{left:-1.38*aspect*.59,right:1.38*aspect*1.41,top:1.38,bottom:-1.38});photocam.updateProjectionMatrix()
 }
 resize();window.addEventListener('resize',resize)
@@ -452,12 +497,12 @@ const cards=roster.map((h,i)=>{
  el.innerHTML='<div style="background-image:'+pictures[i]+'"></div><span>'+h.name+'</span><i>'+h.cost+'</i><em hidden><b></b></em>'
  return el
 })
-const myTeam=()=>game.teams[sideMe]
+const myTeam=()=>game.teams[seatMe]
 function renderHand(replaced=-1){
  const next=myTeam().deck[4]
  $('upcoming').style.backgroundImage=pictures[next]
  $('upcoming').textContent=roster[next].name
- const els=game.hand(sideMe).map((i,n)=>{
+ const els=game.hand(seatMe).map((i,n)=>{
   const el=cards[i],h=roster[i]
   el.title=(n+1)+' · '+h.name+' · '+h.cost+' энергии · '+h.info
   el.dataset.key=n+1
@@ -477,7 +522,7 @@ function onBattle(type,a,b){
  mixer?.event(type,a,b,sideMe)
  if(type==='spawn'){squad.spawn(a);return}
  if(type==='play'){
-  if(a.side===sideMe){renderHand(a.i);note(392,.22,.058,784)}
+  if(a.owner===seatMe){renderHand(a.i);note(392,.22,.058,784)}
   return
  }
  if(type==='double')hint('Двойная энергия!',2)
@@ -492,14 +537,14 @@ function onBattle(type,a,b){
  effects.event(type,a,b)
 }
 function init(){
- jokes.reset()
  if(!roundNo)firstMap=mapIndex
  training||=!duel&&practiceMode.active
  const seed=duel?(parseInt(duel.id.slice(-8),16)+roundNo*719)>>>0:Math.floor(Math.random()*4294967296)
  const aiDeck=mode===modes.impossible?decks[10+roundNo%2]:decks[mode===modes.death&&roundNo===2?9:(mapIndex*2+roundNo+Object.values(modes).indexOf(mode))%9]
  if(!duel)rival=draftDeck?.other||aiDeck.ids
  const specs=roster.map((_,i)=>bank.values(i))
- game=new Battle({left:sideMe===1?lineup:rival,right:sideMe===1?rival:lineup,seed,
+ game=new Battle({left:roomDecks?.[1]||lineup,right:roomDecks?.[-1]||rival,seed,
+  partners:duel?.mode==='teams'?[roomDecks[2],roomDecks[-2]]:null,
   values:(s,i)=>!duel&&!draftDeck&&s===1?specs[i]:roster[i],
   rush:!duel&&format==='rush',emit:onBattle})
  if(!duel)game.practice=practiceMode.settings
@@ -508,15 +553,15 @@ function init(){
  dial.hide();input.clear();raids.reset();lastShadow=-1;effects.clean(sideMe);viewpoint.reset()
  ending=null;close();pending.clear()
  enterMap(mapIndex);hint('');spin=null;accum=0
- squad.reset(game,current,mapIndex,sideMe)
+ squad.reset(game,current,mapIndex,seatMe)
  for(const button of $('difficulty').querySelectorAll('button'))button.setAttribute('aria-pressed',mode===modes[button.dataset.mode])
- $('level').textContent=duel?'1 × 1':mode.name
+ $('level').textContent=duel?(duel.mode==='teams'?'2 × 2':duel.mode==='draft'?'Драфт':'1 × 1'):mode.name
  $('level').className=mode===modes.easy||duel?'easy':mode===modes.medium?'medium':mode===modes.impossible?'impossible':mode===modes.death?'death':'demon'
  renderHand()
  $('left').querySelector('i').style.backgroundImage=pictures[lineup[0]]
  $('right').querySelector('i').style.backgroundImage=pictures[rival[0]]
- $('myName').textContent='Вы'
- $('opponent').textContent=duel?'Друг':draftDeck?'Драфт':aiDeck.name
+ $('myName').textContent=duel?.mode==='teams'?'Вы + союзник':'Вы'
+ $('opponent').textContent=duel?(duel.mode==='teams'?'Соперники':'Друг'):draftDeck?'Драфт':aiDeck.name
  $('series').children[0].textContent=points[0];$('series').children[1].textContent=series()?'РАУНД '+(roundNo+1):formatName().toUpperCase();$('series').children[2].textContent=points[1]
  done=playing=false;modal.hidden=true
  refresh(0)
@@ -534,14 +579,13 @@ function step(){
  if(game.rush&&!frozen&&!game.result)raids.update(1/hz,game.all)
  if(game.result)finishRound(game.result.diff*sideMe,game.result.reason)
 }
-function order(side,i,x,z,uid){
- if(side===sideMe)pending.delete(uid?-uid:i)
- const played=game.play(side,i,x,z,uid)
- if(!played&&side===sideMe)hint('Ход отменён · положение изменилось')
- if(played&&side===sideMe&&!uid&&!duel?.recovering)jokes.placed()
+function order(seat,i,x,z,uid){
+ if(seat===seatMe)pending.delete(uid?-uid:i)
+ const played=game.play(seat,i,x,z,uid)
+ if(!played&&seat===seatMe)hint('Ход отменён · положение изменилось')
 }
 function issue(i,x,z,uid=0){
- const check=game.check(sideMe,i,x,z,uid)
+ const check=game.check(seatMe,i,x,z,uid)
  const key=uid?-uid:i
  if(!check.ok||pending.has(key))return hint(check.reason||'Ход уже отправлен')
  playing=true;hint('')
@@ -552,7 +596,7 @@ function issue(i,x,z,uid=0){
 }
 function candidate(){
  let best=null
- for(const a of game.all)if(a.hp&&a.side===sideMe&&a.ultimate&&!a.stun&&(!best||a.q>best.q))best=a
+ for(const a of game.all)if(a.hp&&a.owner===seatMe&&a.ultimate&&!a.stun&&(!best||a.q>best.q))best=a
  return best
 }
 function castUnit(a){
@@ -580,14 +624,14 @@ view.addEventListener('wheel',e=>{
  viewpoint.zoomAt(pos.x,Math.sign(e.deltaY))
 },{passive:false})
 const input=controls({
- stage:$('stage'),view,cards,active,hand:()=>game.hand(sideMe),
+ stage:$('stage'),view,cards,active,hand:()=>game.hand(seatMe),
  canUse:i=>{
   if(pending.has(i))return false
   if(myTeam().mana+1e-6>=roster[i].cost)return true
   cards[i].animate([{translate:'-4% 0'},{translate:'4% 0'},{translate:'0 0'}],{duration:158,iterations:2})
   hint('Недостаточно энергии · нужно '+roster[i].cost,1);return false
  },
- hover:(i,p)=>aim.show(game,sideMe,i,p),
+ hover:(i,p)=>aim.show(game,seatMe,i,p),
  play:(i,p)=>{const {x,z}=viewpoint.world(p,sideMe);issue(i,x,z)},
  cancel:()=>aim.clear(),
  inspect:i=>{if(!duel&&!game.stop)galleryView(i)},
@@ -617,6 +661,11 @@ function refresh(dt){
  }
  if(tm>hintEnd&&$('hint').textContent)hint('')
  const hero=candidate(),amount=hero?Math.floor(hero.q):0,lock=myTeam().lock
+ if(duel?.mode==='teams'){
+  const partner=sideMe*(Math.abs(seatMe)===1?2:1)
+  const name='Вы + союзник · '+Math.floor(game.teams[partner].mana+1e-6)+' ⚡'
+  if($('myName').textContent!==name)$('myName').textContent=name
+ }
  const ready=amount>=100&&!lock
  const idx=hero?hero.i:-1
  if(bigButton.dataset.hero!=idx){
@@ -642,17 +691,16 @@ function refresh(dt){
  $('mana').firstChild.style.width=energy*10+'%'
  const manaLabel=$('mana').lastChild,units=String(Math.floor(energy+1e-6))
  if(manaLabel.textContent!==units)manaLabel.textContent=units
- for(const i of game.hand(sideMe)){
+ for(const i of game.hand(seatMe)){
   cards[i].classList.toggle('low',roster[i].cost>energy+1e-6)
   cards[i].classList.toggle('pending',pending.has(i))
  }
  viewpoint.update(dt,effects.rumble,placing)
  squad.draw(game,tm,dt,placing)
- if(placing){aim.show(game,sideMe,input.selected,input.cursor);aim.animate(tm)}
+ if(placing){aim.show(game,seatMe,input.selected,input.cursor);aim.animate(tm)}
 }
 
 function dialog(title,txt){
- jokes.reset()
  close();input.clear();modal.hidden=false
  const pause=title==='Пауза'
  modal.innerHTML='<div class="panel"><h1>'+title+'</h1><p>'+txt+'</p><button class="action">Продолжить</button><button class="minor" id="restart">В меню</button></div>'
@@ -690,16 +738,16 @@ function galleryView(i){
 }
 $('gallery').onclick=()=>{if(!game.stop&&!duel)galleryView(lineup[0])}
 $('logo').onclick=()=>{playing=true;hint('');note(622,.27,.046,986)}
-$('pause').onclick=()=>dialog(duel?'Дуэль':'Пауза',duel?'В сетевом бою время не останавливается. При выходе дуэль завершится.':titles[mapIndex]+' · '+mode.name)
+$('pause').onclick=()=>dialog(duel?formatName():'Пауза',duel?'В сетевом бою время не останавливается. При выходе дуэль завершится.':titles[mapIndex]+' · '+mode.name)
 $('help').onclick=()=>dialog('Как играть','Перетащи карту или нажми 1–4 и укажи место. Зелёная сетка — доступная земля. Отпусти карту вне поля для отмены. После четырёх ходов можно поставить второго такого же героя.<br><br>Котов можно разделить по мостам. Голуби летят над рекой. Вор и Хомяк идут к постройкам. Молния над бойцом или Q — ульта. Между ультами 3,4 с.<br><br>Разрушь боковую башню, чтобы открыть высадку за мостом. Снос главной даёт победу. Последняя минута ×2 энергии. При равенстве башен ещё минута ×3 до первой потери, затем сравнение слабейших башен.')
-let last=0,lastRead=-1,lastShadow=-1
+let last=0,lastRead=-1,lastShadow=-1,lastHome=-1
 function flipStats(){$('metrics').hidden=!$('metrics').hidden;lastRead=-1}
 window.addEventListener('keydown',e=>{if(e.key==='F3'&&!e.repeat){e.preventDefault();flipStats()}})
 // The default Three.js reset occurs AFTER the shadow pass. Reset explicitly
 // before rendering so both shadow and colour submissions are counted.
 r.info.autoReset=false
 function renderFrame(scene,camera){
- const shadowInterval=(mobile?1/20:1/30)/resolution
+ const shadowInterval=(duel?1/12:mobile?1/20:1/30)/resolution
  if(camera===cam&&tm-lastShadow>=shadowInterval-.001){
   r.shadowMap.needsUpdate=true
   lastShadow=tm
@@ -712,11 +760,15 @@ function renderFrame(scene,camera){
  }
 }
 function frame(now){
+ if(r.getContext().isContextLost())return
  let dt=min(.12,(now-last)/1000);last=now;if((home||!game?.stop)&&!practiceMode.open)tm+=dt
  if(album.active){
  renderFrame(...album.draw(tm,dt,$('stage').clientWidth/$('stage').clientHeight))
  }else if(home){
- renderFrame(...splash(tm,$('stage').clientWidth/$('stage').clientHeight))
+ if(now-lastHome>=32&&$('draft').hidden&&($('rooms').hidden||!waiting)){
+ lastHome=now
+ renderFrame(...(splash??=showcase(studio,models))(tm,$('stage').clientWidth/$('stage').clientHeight))
+ }
  }else if(ending){
  drawResult()
  }else if(gallery>=0){
@@ -726,8 +778,8 @@ function frame(now){
  if(playing&&duel){
   const restoring=duel.recovering
   if(duel.advance(dt,order,step))hint('Ждём соединения…',.54)
-  if(restoring&&!done){
-   squad.reset(game,current,mapIndex,sideMe);renderHand();if(game.stop)dial.show()
+  if(restoring&&!duel.recovering&&!done){
+   squad.reset(game,current,mapIndex,seatMe);renderHand();if(game.stop)dial.show()
    hint('Бой восстановлен')
   }
  }else if(playing&&!practiceMode.open){
@@ -742,7 +794,26 @@ function frame(now){
 
  requestAnimationFrame(frame)
 }
-const joinCode=location.hash.match(/^#duel=([0-9a-f]{10})$/i)?.[1]
-menu();frame(performance.now());$('loading').hidden=true
-if(previousDuel()&&(!joinCode||previousDuel().id===joinCode)){roomPage();$('roomStatus').textContent='В этой вкладке остался незавершённый матч.'}
-else if(joinCode){roomPage();$('roomCode').value=joinCode.toUpperCase();$('roomStatus').textContent='Вас пригласили в дуэль. Нажмите «Войти».'}
+function openInvite(){
+ const code=asRoomId(location.href)
+ if(!home||waiting||album.active||!$('draft').hidden)return
+ let prev=previousDuel()
+ // A new window inherits a copy of the opener's sessionStorage. It needs
+ // its own seat, whereas a reload must keep the original token.
+ if(code&&prev?.id===code&&window.opener&&performance.getEntriesByType('navigation')[0]?.type==='navigate'){
+  forgetDuel()
+  prev=null
+ }
+ if(!code&&!prev)return
+ roomPage()
+ if(code){
+  $('rooms').classList.add('invited')
+  $('roomCode').value=code.toUpperCase()
+  $('roomTitle').textContent='Приглашение'
+  $('resume').hidden=true
+  findGame(code,prev?.id===code?prev:null)
+ }else $('roomStatus').textContent='В этой вкладке остался незавершённый матч.'
+}
+window.addEventListener('hashchange',openInvite)
+menu('',true);openInvite();frame(performance.now());$('loading').hidden=true
+}

@@ -48,8 +48,10 @@ function nearest(a,candidates,filter){
  return found
 }
 export class Battle{
- constructor({left,right,values,emit=noop,rush=false,seed=42}){
+ constructor({left,right,partners,values,emit=noop,rush=false,seed=42}){
   this.teams={1:sideState(left),[-1]:sideState(right)}
+  if(partners){this.teams[2]=sideState(partners[0]);this.teams[-2]=sideState(partners[1])}
+  this.players=Object.values(this.teams)
   this.values=values||((side,i)=>roster[i])
   this.emit=emit;this.rush=rush;this.random=randomStream(seed)
   this.buildings=[]
@@ -65,29 +67,31 @@ export class Battle{
  after(seconds,go){this.events.push({at:this.elapsed+max(1,round(seconds*hz)),go})}
  allies(a){return this.all.filter(t=>t.hp&&t.side===a.side&&!t.structure)}
  foes(a){return this.all.filter(t=>t.hp&&t.side!==a.side)}
- record(a){return this.teams[a.side]?.stats[a.source??a.i]}
- check(side,i,x,z,uid=0){
-  const team=this.teams[side]
+ record(a){return this.teams[a.owner??a.side]?.stats[a.source??a.i]}
+ check(owner,i,x,z,uid=0){
+  const side=Math.sign(owner)
+  const team=this.teams[owner]
   if(this.stop||this.result||!team||!roster[i])return {ok:false,reason:'Сейчас нельзя'}
   if(uid){
    const unit=this.all.find(a=>a.uid===uid)
-   if(!unit||unit.i!==i||unit.side!==side||!unit.hp||!unit.ultimate||unit.q<100||unit.stun>0||unit.deploy>0)
+   if(!unit||unit.i!==i||unit.owner!==owner||!unit.hp||!unit.ultimate||unit.q<100||unit.stun>0||unit.deploy>0)
     return {ok:false,reason:'Ульта недоступна'}
    if(team.lock>0)return {ok:false,reason:'До ульты '+Math.ceil(team.lock)+' с'}
    return {ok:true,unit}
   }
-  if(!this.hand(side).includes(i))return {ok:false,reason:'Карта не в руке'}
+  if(!this.hand(owner).includes(i))return {ok:false,reason:'Карта не в руке'}
   const p=placement(this,side,i,x,z)
   if(!p.ok)return p
   if(team.mana+1e-6<roster[i].cost)return {...p,ok:false,reason:'Нужно энергии · '+roster[i].cost}
   return p
  }
  // All inputs, including AI and replays, go through the same transaction.
- play(side,i,x=0,z=0,uid=0){
-  const p=this.check(side,i,x,z,uid)
+ play(owner,i,x=0,z=0,uid=0){
+  const side=Math.sign(owner)
+  const p=this.check(owner,i,x,z,uid)
   if(!p.ok)return false
-  this.journal.push([this.tick,side,i,x,z,uid])
-  const team=this.teams[side]
+  this.journal.push([this.tick,owner,i,x,z,uid])
+  const team=this.teams[owner]
   if(uid){
    team.lock=3.4;team.stats[i].casts++
    this.ult(p.unit)
@@ -97,14 +101,14 @@ export class Battle{
   team.mana=max(0,team.mana-card.cost);team.spent+=card.cost
   team.stats[i].plays++
   rotate(team.deck,i)
-  this.emit('play',{side,i,x:p.x,z:p.z})
-  if(card.radius)this.spell(side,i,p.x,p.z,card)
-  else for(const [n,f] of formation(i,p.x,p.z,side).entries())this.spawn(side,i,f,card,.7+n*.065)
+  this.emit('play',{side,owner,i,x:p.x,z:p.z})
+  if(card.radius)this.spell(side,i,p.x,p.z,card,owner)
+  else for(const [n,f] of formation(i,p.x,p.z,side).entries())this.spawn(side,i,f,card,.7+n*.065,i,false,owner)
   return true
  }
- spawn(side,i,p,spec=roster[i],delay=0,source=i,foot=false){
+ spawn(side,i,p,spec=roster[i],delay=0,source=i,foot=false,owner=side){
   const hp=foot?435:spec.hp
-  const a={...spec,i,side,source,uid:++this.serial,x:p.x,z:p.z,l:p.l??laneOf(p.z),
+  const a={...spec,i,side,owner,source,uid:++this.serial,x:p.x,z:p.z,l:p.l??laneOf(p.z),
    hp,maxhp:hp,barrier:i===7?340:0,body:bodySize(i),foot,
    q:0,charge:spec.charge||1,ultimate:canCast(i),cast:0,healIn:3,launch:.1,
    cd:.14,walk:0,angle:side*Math.PI/2,deploy:delay,delay,taunt:i===14?2:0,
@@ -143,7 +147,7 @@ export class Battle{
   a.dead=true;a.hp=0;a.epoch++
   if(a.structure)this.tower(a.side,2).awake=true
   this.emit('death',a)
-  if(a.i===22&&!a.foot)this.spawn(a.side,22,a,roster[22],.23,22,true)
+  if(a.i===22&&!a.foot)this.spawn(a.side,22,a,roster[22],.23,22,true,a.owner)
   if(a.i===26)this.cats(a,1)
  }
  heal(a,b,n){
@@ -156,11 +160,11 @@ export class Battle{
   const factor=a.dmg/roster[26].dmg
   for(let n=0;n<count;n++){
    const z=a.z+(n?1:-1)*(count===1?0:.49)
-   this.spawn(a.side,19,{x:a.x+a.side*.52,z},{...roster[19],dmg:round(68*factor)},.28,a.i)
+   this.spawn(a.side,19,{x:a.x+a.side*.52,z},{...roster[19],dmg:round(68*factor)},.28,a.i,false,a.owner)
   }
  }
- spell(side,i,x,z,spec){
-  const a={...spec,i,side,x,z}
+ spell(side,i,x,z,spec,owner=side){
+  const a={...spec,i,side,owner,x,z}
   const delay=i===16?.8:i===29?1.6:.1
   const life=({17:3.35,27:1.55,28:5})[i]||delay+.3
   this.emit('spell',a,{life,delay})
@@ -182,7 +186,7 @@ export class Battle{
    if(i===29){
     for(let k=0;k<3;k++){
      const f=k*2*Math.PI/3
-     this.spawn(side,19,{x:x+Math.cos(f)*.82,z:z+Math.sin(f)*.82},{...roster[19],dmg:round(68*spec.dmg/94)},.28,29)
+     this.spawn(side,19,{x:x+Math.cos(f)*.82,z:z+Math.sin(f)*.82},{...roster[19],dmg:round(68*spec.dmg/94)},.28,29,false,owner)
     }
    }
   })
@@ -353,7 +357,7 @@ export class Battle{
     if(i===9&&!b.structure)b.slow=max(b.slow,.55)
     if(i===12&&b.structure&&a.rescue){
      a.rescue=false
-     const victim=this.teams[-a.side],owner=this.teams[a.side],stolen=min(1,victim.mana,10-owner.mana)
+     const victim=this.teams[-a.owner],owner=this.teams[a.owner],stolen=min(1,victim.mana,10-owner.mana)
      victim.mana-=stolen;owner.mana+=stolen
      this.emit('steal',a,stolen)
     }
@@ -431,7 +435,7 @@ export class Battle{
    const rate=this.energyRate()
    this.clock=max(0,(this.overtime?240:180)-this.elapsed/hz)
    if(rate!==this.energyRate())this.emit('double')
-   for(const team of [this.teams[1],this.teams[-1]]){
+   for(const team of this.players){
     team.mana+=rate*dt*(team.income??1);team.wasted+=max(0,team.mana-10)
     team.mana=min(10,team.mana);team.lock=max(0,team.lock-dt)
    }

@@ -1,4 +1,4 @@
-import {protocol,randomId,roomRequest,fileCache,maxTicks,prankCooldown} from './rooms.js'
+import {protocol,randomId,roomRequest,fileCache,maxTicks,seatsFor} from './rooms.js'
 const bookmark='slop.duel.resume.'+protocol
 export function previousDuel(){
  try{
@@ -12,7 +12,7 @@ export function previousDuel(){
 const guestKey=id=>bookmark+'.guest.'+id
 export function guestSeat(id){
  const tab=previousDuel()
- if(tab?.id===id&&tab.side===-1)return tab
+ if(tab?.id===id&&tab.seat!==1)return tab
  try{
   const seat=JSON.parse(localStorage.getItem(guestKey(id)))
   if(seat?.id===id&&seat.side===-1&&Date.now()-seat.time<1800000)return seat
@@ -29,25 +29,28 @@ function mark(data){
 export const forgetDuel=()=>mark(null)
 export function inviteLink(id){
  const url=new URL(location.href)
- url.hash='duel='+id
+ url.search='?duel='+id
+ url.hash=''
  return url.href
 }
 export function asRoomId(input){
- return input.trim().toLowerCase().match(/(?:^|#duel=)([0-9a-f]{10})$/)?.[1]
+ const text=input.trim().toLowerCase()
+ if(/^[0-9a-f]{10}$/.test(text))return text
+ return text.match(/[?#&]duel=([0-9a-f]{10})(?=$|[?#&])/i)?.[1]
 }
-export async function connectDuel(code,arena,deck,resume=null){
+export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
  const file=location.protocol==='file:'
  const cache=file?fileCache(localStorage):null
  if(code&&!resume)resume=guestSeat(code)
  const token=resume?.token??randomId(16)
  let id=resume?.id||code,session=null,closed=false
  async function post(op,values={}){
-  const payload={id,token,protocol,op,...values}
+  const payload={id,token,protocol,op,mode:mode==='duel'?undefined:mode,...values}
   let result
   if(file)result=await roomRequest(cache,payload)
   else{
    const res=await fetch('/api/duel',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
-    body:JSON.stringify(payload),signal:AbortSignal.timeout(7500),keepalive:op==='leave'})
+    body:JSON.stringify(payload),signal:globalThis.AbortSignal?.timeout?.(7500),keepalive:op==='leave'})
    if(!res.headers.get('content-type')?.includes('application/json'))throw Object.assign(new Error('На этом сайте не запущен сервер дуэлей'),{status:501})
    result={status:res.status,body:await res.json()}
   }
@@ -62,108 +65,120 @@ export async function connectDuel(code,arena,deck,resume=null){
    if(JSON.parse(localStorage.getItem(guestKey(id)))?.token===token)localStorage.removeItem(guestKey(id))
   }catch{}
  }
- // A lost join response must retry with the same key, even on a new tab.
- if(code&&!resume)rememberGuest({pending:true,round:0,points:[0,0]})
+ // A pending seat belongs to this tab until we know the room capacity.
+ // Sharing it immediately merges simultaneous team joins into one player.
+ const pending={id,token,pending:true,round:0,points:[0,0]}
+ if(code&&!resume)mark(pending)
  let info
  try{
   info=await post(resume&&!resume.pending?'resume':code?'join':'create',{arena,deck,round:resume?.round||0})
  }catch(err){
-  if(code&&err.status&&err.status<500&&err.status!==404)clearGuest()
+  if(code&&err.status&&err.status<500){
+   clearGuest()
+   if(previousDuel()?.token===token)forgetDuel()
+  }else if(code&&(!resume||resume.pending))rememberGuest(pending)
   throw err
  }
  id=info.id
- const side=info.side
- // After a reload we
- // reconstruct the state by replaying the committed streams from tick zero.
- function round(number,joined,failure,points=[0,0],effects=null){
-  const save=()=>{
-   const seat={id,token,side,round:number,points}
-   mark(seat)
-   if(side===-1)rememberGuest(seat)
-  }
-  save()
+ const {seat,side}=info
+ mode=info.mode
+ const seats=seatsFor(mode),others=seats.filter(n=>n!==seat)
+ if(mode==='teams')clearGuest()
+ function save(round,points){
+  const data={id,token,seat,side,mode,round,points}
+  mark(data)
+  if(seat===-1&&mode!=='teams')rememberGuest(data)
+ }
+ save(resume?.round??0,resume?.points??[0,0])
+ // Draft choices persist on the broker. The same submission can be retried
+ // safely if its response is lost.
+ async function pick(picks){
+  info=await post('pick',{round:0,picks})
+  return info
+ }
+ function round(number,joined,failure,points=[0,0],progress=()=>{}){
+  save(number,points)
   const prev=number===resume?.round?info.own:null
-  const s=session={tick:0,round:number,through:prev?.through||0,inputs:prev?.actions||[],queued:[],other:null,
-   time:prev?.through||0,idle:0,joined:false,cursor:[0,0],recover:!!prev}
-  let seenPrank=-1
-  s.effects=effects
-  s.lastPrank=prev?.prank?.tick??-prankCooldown
+  const s=session={tick:0,through:prev?.through||0,inputs:prev?.actions||[],queued:[],
+   peers:{},idle:0,joined:false,cursor:{},recover:!!prev}
+  for(const n of seats)s.cursor[n]=0
   let lastProgress=performance.now(),failures=0,lastSave=lastProgress
-  let ack=0,rtt=0,timer,busy=false
+  let ack=prev?.actions.length||0,rtt=0,timer,busy=false,lastCount=0
   const interval=file?34:50
+  const common=()=>Math.min(...others.map(n=>s.peers[n]?.through??0))
+  // Network time must advance even when rendering is slow or a tab is hidden.
+  // Bound speculation by the slowest confirmed stream, never by GPU frame rate.
+  function clock(now){
+   return Math.max(0,Math.floor((now-s.epoch)*.03))
+  }
   async function sync(){
    if(closed||session!==s)return
    busy=true
    const start=performance.now()
-   if(s.joined){
-    // Never announce further ticks until a peer is connected. Once committed,
-    // an input can only be scheduled after the end of the previous block.
-    // Cover one delivery and the peer's next poll, with a margin for jitter.
-    const ping=Math.max(rtt,s.other.latency||0)
-    const lead=Math.min(30,Math.ceil((ping+Math.max(interval,ping)+28)*.03))
+   if(s.joined&&!s.recover){
+    const peerRtt=Math.max(...others.map(n=>s.peers[n].latency||0))
+    // Reserve one poll plus jitter. Six extra ticks let an early peer
+    // keep sending while the last participant is still drawing the arena.
+    const lead=Math.min(30,Math.ceil((Math.max(interval,rtt,peerRtt)+12)*.03))
+    const tick=Math.min(clock(start),common()+6)
     const first=Math.max(s.through+1,s.tick+1)
-    s.through=Math.min(maxTicks,Math.max(s.through,s.tick+lead,s.queued.length?first:0))
+    s.through=Math.min(maxTicks,Math.max(s.through,tick+lead,s.queued.length?first:0))
     for(const action of s.queued)s.inputs.push([first,...action])
     s.queued.length=0
    }
-   const sent=s.inputs.length,allow=!!effects?.enabled(),prank=allow?s.prank:undefined
+   const sent=s.inputs.length,seen={}
+   for(const n of others)seen[n]=s.peers[n]?.actions.length||0
    let result
-   try{result=await post('sync',{round:number,allow,prank,through:s.through,latency:Math.round(rtt),offset:ack,
-    seen:s.other?.actions.length||0,actions:s.inputs.slice(ack)})}
-   catch(e){
+   try{
+    result=await post('sync',{round:number,started:s.joined,through:s.through,latency:Math.round(rtt),
+     offset:ack,seen,actions:s.inputs.slice(ack)})
+   }catch(e){
     if(closed||session!==s)return
     failures++
-    if(e.status&&e.status<500&&!(e.status===404&&failures<=3))return failure(e.message)
+    if(e.status&&e.status<500&&!(e.status===404&&failures<=3)&&e.status!==429)return failure(e.message)
    }
    if(closed||session!==s)return
    if(result){
     failures=0
-    const elapsed=performance.now()-start
-    rtt=Math.max(Math.min(500,elapsed),rtt*.9+Math.min(500,elapsed)*.1)
+    const elapsed=Math.min(500,performance.now()-start)
+    rtt=rtt?Math.max(elapsed*.75,rtt*.8+elapsed*.2):elapsed
     ack=!result.delta?0:result.own?.actions.length??sent
-    if(result.own){s.inputs=result.own.actions;s.through=result.own.through;s.time=s.through;s.recover=true}
-    if(prank===s.prank||!allow)s.prank=undefined
-    const other=result.other
-    if(other){
-     s.peerAllows=!!other.allow
-     const event=other.prank
-     if(event&&event.tick>seenPrank){
-      seenPrank=event.tick
-      if(s.joined&&!s.recover&&s.peerAllows&&effects?.enabled()&&Math.abs(s.tick-event.tick)<60)effects.receive(event.kind)
+    if(result.own){s.inputs=result.own.actions;s.through=result.own.through;s.recover=true}
+    const before=common()
+    for(const [n,peer] of Object.entries(result.peers||{})){
+     const known=s.peers[n]
+     if(!known)s.peers[n]=peer
+     else if(peer.through>known.through){
+      known.actions.push(...peer.actions)
+      known.through=peer.through;known.latency=peer.latency
      }
     }
-    if(other&&(!s.other||other.through>s.other.through)){
-     if(s.other&&result.delta){
-      s.other.actions.push(...other.actions)
-      s.other.through=other.through
-      s.other.latency=other.latency
-     }else s.other=other
+    if(common()>before)lastProgress=performance.now()
+    if(!s.joined&&result.count&&lastCount!==result.count){
+     lastCount=result.count
+     progress(lastCount,seats.length)
+    }
+    if(!s.joined&&result.ready){
+     s.joined=true
+     const decks={[seat]:info.deck}
+     for(const n of others)decks[n]=s.peers[n].deck
+     joined(decks[-side],decks)
      lastProgress=performance.now()
-     if(!s.joined){s.joined=true;joined(other.deck)}
+     s.epoch=start+elapsed/2-Math.max(0,result.age||0)
     }
    }
    const now=performance.now()
    if(now-lastProgress>(s.joined?90000:300000))return failure('Время ожидания истекло')
-   if(now-lastSave>30000){save();lastSave=now}
+   if(session===s&&now-lastSave>30000){save(number,points);lastSave=now}
    busy=false
-   const delay=failures?Math.min(2000,failures*350):!s.joined?200:
-    s.queued.length||s.prank!=null||result?.resend||s.through===0?0:Math.max(0,interval-(now-start))
+   const delay=failures?Math.min(2000,failures*350):!s.joined?Math.max(120,rtt*1.5):
+    s.queued.length||result?.resend?0:Math.max(0,interval-(now-start))
    if(!closed&&session===s)timer=setTimeout(sync,delay)
   }
   s.flush=()=>{
    if(!busy&&!failures){clearTimeout(timer);sync()}
   }
   sync()
- }
- function prank(kind){
-  const s=session
-  if(!s?.joined||s.recover||!s.effects?.enabled()||!s.peerAllows)return -1
-  const remaining=s.lastPrank+prankCooldown-s.tick
-  if(remaining>0)return Math.ceil(remaining/30)
-  s.lastPrank=s.through
-  s.prank=kind
-  s.flush()
-  return 0
  }
  function command(i,x=0,z=0,uid=0){
   if(!session?.joined||session.recover||session.queued.length>=6||session.through>=maxTicks||session.inputs.length+session.queued.length>=480)return false
@@ -174,28 +189,28 @@ export async function connectDuel(code,arena,deck,resume=null){
  function advance(dt,apply,step){
   const s=session
   if(!s?.joined)return false
-  if(!s.recover)s.time=Math.min(s.tick+4,s.time+dt*30)
-  const limit=Math.min(Math.floor(s.time),s.through,s.other.through)
-  const streams=side===1?[s.inputs,s.other.actions]:[s.other.actions,s.inputs]
-  if(limit<=s.tick)s.idle+=dt
-  else s.idle=0
-  // During recovery the first frame fast-forwards to the most recent common
-  // tick. Both clients use identical actor order, even for simultaneous plays.
+  const confirmed=Math.min(s.through,...others.map(n=>s.peers[n].through))
+  const now=performance.now()
+  const time=s.recover?confirmed:Math.floor((now-s.epoch)*.03)
+  const limit=Math.min(time,confirmed,s.tick+(s.recover?300:30))
+  s.idle=limit<=s.tick?s.idle+dt:0
+  // Apply all seats in canonical order, including ties on the same tick.
   while(s.tick<limit&&s===session){
    s.tick++
-   streams.forEach((actions,j)=>{
-    while(actions[s.cursor[j]]?.[0]===s.tick){
-     const [,i,x,z,uid]=actions[s.cursor[j]++]
-     apply(j?-1:1,i,x/100,z/100,uid)
+   for(const n of seats){
+    const actions=n===seat?s.inputs:s.peers[n].actions
+    while(actions[s.cursor[n]]?.[0]===s.tick){
+     const [,i,x,z,uid]=actions[s.cursor[n]++]
+     apply(n,i,x/100,z/100,uid)
     }
-   })
+   }
    step()
   }
-  if(s.recover){s.recover=false;s.time=s.tick}
+  if(s.recover&&s.tick>=confirmed)s.recover=false
   return s.idle>.85
  }
- return {id,side,resume,arena:info.arena,deck:info.deck,round,command,advance,prank,
+ return {id,side,seat,mode,resume,arena:info.arena,get deck(){return info.deck},get draft(){return info},pick,round,command,advance,
   get recovering(){return !!session?.recover},
   finish(){session=null;mark(null);clearGuest()},
-  close(notify=true){closed=true;session=null;mark(null);if(notify){clearGuest();post('leave').catch(()=>{})}}}
+  close(notify=true){closed=true;session=null;mark(null);if(notify){clearGuest();post('leave',{round:0}).catch(()=>{})}}}
 }

@@ -32,8 +32,6 @@ export function mix(ac,settings){
  const limiter=ac.createDynamicsCompressor()
  limiter.threshold.value=-12;limiter.ratio.value=7;limiter.attack.value=.005;limiter.release.value=.19
  fx.connect(master);music.connect(duck).connect(master);master.connect(limiter).connect(ac.destination)
- const sting=ac.createGain()
- sting.connect(master)
  const loop=ac.createBufferSource()
  loop.buffer=score(ac);loop.loop=true;loop.connect(music);loop.start()
  const noise=ac.createBuffer(1,Math.floor(ac.sampleRate*.83),ac.sampleRate)
@@ -44,7 +42,6 @@ export function mix(ac,settings){
   master.gain.setTargetAtTime(settings.muted||document.hidden?0:.88,t,.012)
   music.gain.setTargetAtTime(settings.music/100,t,.055)
   fx.gain.setTargetAtTime(settings.effects/100,t,.012)
-  sting.gain.setTargetAtTime(settings.effects/100*1.75,t,.012)
  }
  master.gain.value=music.gain.value=fx.gain.value=0
  levels()
@@ -82,12 +79,5 @@ export function mix(ac,settings){
   source.connect(filter).connect(gain).connect(pan).connect(fx)
   source.start(now,Math.random()*(.81-duration),duration)
  }
- function hush(){
-  dip(2.94)
-  const now=ac.currentTime
-  fx.gain.cancelScheduledValues(now)
-  fx.gain.setTargetAtTime(.001,now,.008)
-  fx.gain.setTargetAtTime(settings.effects/100,now+2.63,.13)
- }
- return {levels,fx,sting,hush,event}
+ return {levels,fx,event}
 }

@@ -1,9 +1,10 @@
 // One immutable deck and one append-only command stream per player and round.
 // Coordinates are hundredths of a world unit. Positive uid means 'cast this unit'.
 import {rank} from './loot.js'
-export const protocol=6
+import {draftPairs} from './bot.js'
+export const protocol=7
+export const seatsFor=mode=>mode==='teams'?[1,2,-1,-2]:[1,-1]
 export const maxTicks=18000
-export const prankCooldown=360
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
 const validDeck=d=>Array.isArray(d)&&d.length===8&&new Set(d).size===8&&d.every(i=>integer(i,0,rank.length-1))
 function validStream(through,actions,deck){
@@ -23,9 +24,19 @@ export function randomId(bytes){
  const values=crypto.getRandomValues(new Uint8Array(bytes))
  return Array.from(values,v=>v.toString(16).padStart(2,'0')).join('')
 }
+// Serialize simultaneous admissions in the same broker. Each player owns
+// a distinct stream, so gameplay writes never wait for unrelated players.
+const admissions=new Map()
 export async function roomRequest(cache,body){
+ if(body?.op!=='join')return request(cache,body)
+ const id=body.id
+ const next=(admissions.get(id)||Promise.resolve()).catch(()=>{}).then(()=>request(cache,body))
+ admissions.set(id,next)
+ try{return await next}finally{if(admissions.get(id)===next)admissions.delete(id)}
+}
+async function request(cache,body){
  const {op,token,round,through,actions,deck}=body||{}
- if(body?.protocol!==protocol)return fail(409,'Обновите игру у обоих игроков')
+ if(body?.protocol!==protocol)return fail(409,'Обновите игру у всех игроков')
  if(typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token))return fail(400,'Нужен ключ игрока')
  const id=op==='create'?randomId(5):body.id
  if(typeof id!=='string'||!/^[a-f0-9]{10}$/.test(id))return fail(400,'Проверьте код комнаты')
@@ -33,63 +44,97 @@ export async function roomRequest(cache,body){
  const put=(k,v,ttl=7200)=>cache.set(id+':'+k,v,{ttl})
  if(op==='create'){
   if(!validDeck(deck))return fail(400,'В колоде должно быть восемь разных карт')
+  const mode=body.mode??'duel'
+  if(!['teams','draft','duel'].includes(mode))return fail(400,'Нет такого режима')
   const arena=integer(body.arena,0,3)?body.arena:0
-  await put('host',{token,arena,deck})
-  return ok({id,arena,side:1,deck})
+  const pairs=mode==='draft'?draftPairs():undefined
+  await put('p1',{token,arena,mode,deck,pairs})
+  return ok({id,arena,mode,seat:1,side:1,deck,pairs:pairs?.slice(0,4)})
  }
- const key=n=>'r'+round+':'+n
- // Fetch both streams in the same cache round trip as the room metadata.
- const sync=op==='sync'&&integer(round,0,30)
- const [host,guest,closed,left,right]=await Promise.all([
-  get('host'),get('guest'),get('closed'),sync&&get(key(1)),sync&&get(key(-1))
- ])
- if(!host)return fail(404,'Комната не найдена. Проверьте код и адрес игры.')
- if(closed)return fail(410,'Соперник покинул комнату')
- if(op==='join'&&!guest&&token!==host.token){
-  if(!validDeck(deck))return fail(400,'Сначала соберите колоду')
-  await put('guest',{token,deck,pending:true},30)
-  return ok({id,arena:host.arena,side:-1,deck})
- }
- const side=host.token===token?1:guest?.token===token?-1:0
- if(!side)return fail(409,'Оба места заняты. Вернитесь из исходной вкладки или создайте новую комнату.')
- const picks=(side===1?host:guest).deck
- if(op==='leave'){await put('closed',true);return ok({ok:true})}
  if(!integer(round,0,30))return fail(400,'Неверный номер раунда')
- if(op==='resume'||op==='join'){
-  return ok({id,arena:host.arena,side,deck:picks,own:await get(key(side))})
+ const key=n=>'r'+round+':'+n
+ const players={},streams={}
+ async function load(n){
+  const [player,stream]=await Promise.all([get('p'+n),op==='sync'?get(key(n)):null])
+  players[n]=player;streams[n]=stream
  }
- if(op!=='sync'||!validStream(through,actions,picks))return fail(400,'Проверьте версию игры и ходы')
- // An abandoned join only reserves a seat briefly. Keep it for the full
- // match once the guest actually starts exchanging frames.
- if(side===-1&&guest.pending)await put('guest',{token,deck:picks})
- const prev=side===1?left:right,peer=side===1?right:left
- const {offset=0,seen=0}=body
- if(!integer(offset,0,480)||!integer(seen,0,480)||offset+actions.length>480)return fail(400,'Неверный номер хода')
+ const [closed]=await Promise.all([get('closed'),...seatsFor(body.mode).map(load)])
+ const host=players[1]
+ if(!host)return fail(404,'Комната не найдена. Проверьте код и адрес игры.')
+ if(closed)return fail(410,'Игрок покинул комнату')
+ const {mode,arena}=host,seats=seatsFor(mode)
+ if(mode==='teams'&&body.mode!=='teams')await Promise.all([load(2),load(-2)])
+ let seat=seats.find(n=>players[n]?.token===token)
+ if(!seat&&op==='join'){
+  seat=seats.find(n=>!players[n])
+  if(seat){
+   if(!validDeck(deck))return fail(400,'Сначала соберите колоду')
+   players[seat]={token,deck,pending:true}
+   await put('p'+seat,players[seat],30)
+  }
+ }
+ if(!seat)return fail(409,'Свободных мест нет. Вернитесь из исходной вкладки.')
+ const player=players[seat],side=Math.sign(seat)
+ if(op==='leave'){await put('closed',true);return ok({ok:true})}
+ const info={id,mode,arena,seat,side,deck:player.deck}
+ if(mode==='draft'){
+  info.pairs=host.pairs.slice(side===1?0:4,side===1?4:8)
+  const {picks}=body
+  if(op==='pick'&&picks!==undefined){
+   if(!Array.isArray(picks)||picks.length!==4||!picks.every(v=>integer(v,0,1)))return fail(400,'Выберите четыре карты')
+   if(player.picks&&player.picks.some((v,i)=>v!==picks[i]))return fail(409,'Карты уже выбраны')
+   if(!player.picks){
+    players[seat]={...player,picks,pending:false}
+    await put('p'+seat,players[seat])
+   }
+  }
+  if(op==='pick'&&player.pending&&!picks)await put('p'+seat,{...player,pending:false})
+  info.picks=players[seat].picks
+  info.joined=!!players[-1]
+  info.ready=!!(players[1].picks&&players[-1]?.picks)
+  if(info.ready){
+   info.deck=host.pairs.map((pair,i)=>{
+    const chooser=i<4?1:-1
+    const pick=players[chooser].picks[i%4]
+    return pair[chooser===seat?pick:1-pick]
+   })
+  }else if(op==='sync')return fail(409,'Завершите драфт')
+  if(op==='pick')return ok(info)
+ }
+ if(op==='resume'||op==='join')return ok({...info,own:await get(key(seat))})
+ if(op!=='sync'||!validStream(through,actions,info.deck))return fail(400,'Проверьте версию игры и ходы')
+ if(player.pending)await put('p'+seat,{...player,pending:false})
+ const prev=streams[seat],offset=body.offset??0
+ if(!integer(offset,0,480)||offset+actions.length>480)return fail(400,'Неверный номер хода')
  const known=prev?.actions.length||0
  if(offset>known)return ok({resend:true})
- const other=peer&&seen?{...peer,actions:peer.actions.slice(seen)}:peer
- // A retry after a lost response may overlap the already committed tail.
+ const peers={}
+ for(const n of seats){
+  if(n===seat||!streams[n]||!players[n])continue
+  const seen=body.seen?.[n]??0
+  if(!integer(seen,0,480))return fail(400,'Неверный номер хода')
+  const {through,actions,deck,latency}=streams[n]
+  peers[n]={through,actions:actions.slice(seen),latency,deck:body.started?undefined:deck}
+ }
+ const count=Object.keys(peers).length+1
+ const reply={peers,count,ready:count===seats.length,delta:true}
+ const now=Date.now(),entered=prev?.entered??now
+ // Anchor both simulation clocks to the arrival of the last participant.
+ if(reply.ready&&!body.started)reply.age=now-Math.max(entered,...seats.filter(n=>n!==seat).map(n=>streams[n].entered))
  if(prev){
-  if(prev.through>through)return ok({other,own:prev,delta:true})
+  if(prev.through>through)return ok({...reply,own:prev})
   const overlap=known-offset
   if(overlap>actions.length||actions[overlap]?.[0]<=prev.through)return fail(409,'Откройте матч только в одной вкладке')
   for(let k=0;k<overlap;k++){
    if(prev.actions[offset+k].some((n,j)=>n!==actions[k][j]))return fail(409,'Откройте матч только в одной вкладке')
   }
  }
- // Cosmetic events expire independently of the deterministic battle log.
- const allow=body.allow===true
- let prank=prev?.prank
- if(allow&&peer?.allow&&integer(body.prank,0,8)&&(!prank||through-prank.tick>=prankCooldown)){
-  prank={tick:through,kind:body.prank}
- }
- if(!prev||through>prev.through||prev.allow!==allow||prev.prank!==prank){
-  let full=actions
-  if(offset)full=actions.length?prev.actions.slice(0,offset).concat(actions):prev.actions
+ if(!prev||through>prev.through){
+  const full=offset?prev.actions.slice(0,offset).concat(actions):actions
   const latency=integer(body.latency,0,500)?body.latency:0
-  await put(key(side),{through,actions:full,deck:picks,latency,allow,prank},1800)
+  await put(key(seat),{through,actions:full,deck:info.deck,latency,entered},1800)
  }
- return ok({other,delta:true})
+ return ok(reply)
 }
 export function memoryCache(){
  const data=new Map()

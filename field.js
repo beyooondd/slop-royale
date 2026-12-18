@@ -78,7 +78,8 @@ export function targeting(scene,models,camera){
   }
   cells.instanceMatrix.needsUpdate=true;cells.instanceColor.needsUpdate=true
  }
- function show(game,side,i,p){
+ function show(game,owner,i,p){
+  const side=Math.sign(owner)
   const spec=roster[i]
   layer.visible=true;grid.visible=!spec.radius
   if(grid.visible)rebuild(game,side,i)
@@ -102,7 +103,7 @@ export function targeting(scene,models,camera){
    return
   }
   const world=camera.world(p,side)
-  point=game.check(side,i,world.x,world.z)
+  point=game.check(owner,i,world.x,world.z)
   const {ok,x,z}=point
   aim.position.set(x,0,z)
   const col=ok?hot:0xff374b
@@ -145,7 +146,7 @@ export function targeting(scene,models,camera){
 // independently animated copy without duplicating its geometry and textures.
 export function squadView(scene,models,camera,fire){
  const members=new Map(),pool=new Map()
- let side=1,map=0
+ let side=1,owner=1,map=0
  function label(a){
   const tag=document.createElement('div')
   tag.className='tag'+(a.structure?' t':a.count?' smallUnit':'')
@@ -154,7 +155,7 @@ export function squadView(scene,models,camera,fire){
   const hp=tag.children[1],meter=tag.children[2]
   let quick
   if(!a.ultimate)meter.hidden=true
-  if(a.ultimate&&a.side===side){
+  if(a.ultimate&&a.owner===owner){
    quick=document.createElement('button')
    quick.className='quick';quick.title=a.name+' · '+a.skill;quick.hidden=true
    quick.setAttribute('aria-label',quick.title);quick.onclick=()=>fire(a)
@@ -210,7 +211,7 @@ export function squadView(scene,models,camera,fire){
  function reset(game,arena,index,player){
   for(const a of members.keys())remove(a)
   $('labels').replaceChildren()
-  map=index;side=player
+  map=index;owner=player;side=Math.sign(player)
   game.buildings.forEach((a,n)=>{if(a.hp)spawn(a,arena.buildings[n]);else arena.buildings[n].a.visible=false})
   for(const a of game.all)if(!a.structure&&a.hp)spawn(a)
  }
@@ -236,7 +237,7 @@ export function squadView(scene,models,camera,fire){
     if(a.count&&!shield)text=''
     if(a.ultimate){
      v.meter.style.setProperty('--fill',a.q+'%')
-     if(v.quick)v.quick.hidden=placing||a.q<100||a.stun>0||game.teams[side].lock>0||!!game.stop
+     if(v.quick)v.quick.hidden=placing||a.q<100||a.stun>0||game.teams[owner].lock>0||!!game.stop
     }
     v.clock.visible=!!deploy
     if(deploy)v.clock.geometry.setDrawRange(0,Math.max(3,Math.round((1-deploy)*72)*6))

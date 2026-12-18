@@ -101,3 +101,20 @@
 #difficulty [data-mode=impossible]{--shine:#ffe45c;--high:#ee5716;--base:#770923;width:min(17cqw,25cqh);font-size:min(1.7cqw,2.52cqh);color:#ffdc69}
 #difficulty [data-mode=impossible][aria-pressed=true]{color:white;box-shadow:0 0 1.6cqh #ff681c,inset 0 .36cqh #ffdc72}
 #level.impossible{color:#ffca51;font-size:min(1.4cqw,2.1cqh)}
+#netModes,#soloModes{display:flex;align-items:stretch;width:min(36cqw,59cqh);gap:1cqh}
+#netModes button,#soloModes button{flex:1;white-space:nowrap;padding:1.55cqh .45cqh;font-size:min(1.66cqw,2.44cqh)}
+#home #formatButton{margin:0;flex:2;min-width:0}
+#soloDraft{color:#ffde65}
+#netModes [aria-pressed=true]{color:#fff4be;border-color:#ffe676;background:linear-gradient(#b6731d,#71320a)}
+#roomStatus{min-height:5.7cqh;line-height:1.28}
+#manualInvite{width:94%;min-width:0;padding:1cqh;font:2.3cqh M;user-select:text;touch-action:auto}
+#rooms.invited #netModes,#rooms.invited #createRoom{display:none}
+.draftPick .modeChoice span{font-size:2.14cqh;line-height:1.2}
+.draftPick .modeChoice b{font-size:3.15cqh}
+.draftPick{max-height:96cqh;overflow-y:auto;touch-action:pan-y}
+.draftPick aside i:empty{position:relative}
+.draftPick aside .empty{background:#102958;border:1px dashed #649ce1}
+.draftPick aside i:nth-child(5){margin-left:1.5cqh}
+.draftPick .modeChoice div{width:19cqh}
+#loading{text-align:center;padding:4cqh;letter-spacing:.08em;z-index:18}
+#loading input{width:min(82cqw,90cqh);padding:1.5cqh;text-align:center;user-select:text;touch-action:auto;font:2.5cqh M}

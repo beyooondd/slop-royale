@@ -18,7 +18,7 @@ test('sync retries preserve committed actions and resume returns the complete st
  assert.deepEqual((await request({op:'resume',id})).body.own.actions,[a,b])
 })
 
-for(const delays of [[4,4],[80,80],[10,160]])test('two clients, RTT '+delays+' ms',async t=>{
+for(const delays of [[4,4],[80,80],[10,160],[10,55,80,115]])test('clients, RTT '+delays+' ms',async t=>{
  const cache=memoryCache(),tasks=new Map(),peers=new Map()
  let now=0,bytes=0,seq=0
  const schedule=(fn,ms)=>{tasks.set(++seq,{fn,at:now+ms});return seq}
@@ -30,6 +30,7 @@ for(const delays of [[4,4],[80,80],[10,160]])test('two clients, RTT '+delays+' m
  }
  replace('location',{protocol:'https:'})
  replace('performance',{now:()=>now})
+ t.mock.method(Date,'now',()=>now)
  replace('setTimeout',schedule)
  replace('clearTimeout',id=>tasks.delete(id))
  replace('fetch',async(url,{body})=>{
@@ -42,13 +43,13 @@ for(const delays of [[4,4],[80,80],[10,160]])test('two clients, RTT '+delays+' m
   if(sync){bytes+=body.length+json.length;await wait(delay)}
   return {status:reply.status,headers:{get:()=>'application/json'},json:()=>JSON.parse(json)}
  })
- const host=await connectDuel(null,0,deck),guest=await connectDuel(host.id,0,deck)
- const logs=[[],[]],ticks=[0,0],latencies=[]
+ const teams=delays.length===4
+ const host=await connectDuel(null,0,deck,null,teams?'teams':'duel')
+ const clients=[host]
+ while(clients.length<delays.length)clients.push(await connectDuel(host.id,0,deck))
+ const logs=clients.map(()=>[]),ticks=clients.map(()=>0),latencies=[]
  let joined=0
- const received=[[],[]]
- for(const [j,client] of [host,guest].entries())client.round(0,()=>joined++,assert.fail,[0,0],{
-  enabled:()=>j===0||now>1500,receive:kind=>received[j].push(kind)
- })
+ for(const client of clients)client.round(0,()=>joined++,assert.fail)
  for(let frame=1;frame<=1200;frame++){
   const end=frame*1000/60
   while(true){
@@ -58,27 +59,27 @@ for(const delays of [[4,4],[80,80],[10,160]])test('two clients, RTT '+delays+' m
    await new Promise(resolve=>setImmediate(resolve))
   }
   now=end
-  if(frame===60)assert.equal(host.prank(3),-1)
-  if(frame===180)assert.equal(host.prank(0),0)
-  if(frame===181)assert(host.prank(2)>0)
-  if(frame===990)assert.equal(host.prank(5),0)
-  for(const [j,client] of [host,guest].entries()){
+  for(const [j,client] of clients.entries()){
    if(frame>=120&&frame<=1080&&frame%30===0)assert(client.command(j,frame/200))
+   // Tab four stops rendering for three seconds. Its network loop remains live.
+   if(teams&&j===3&&frame>300&&frame<=480)continue
+   if(teams&&j===0&&frame===480)assert(ticks[0]>215,'render stall blocked the other seats')
    client.advance(1/60,(side,i,x)=>{
     logs[j].push([ticks[j],side,i,x])
     if(i===j)latencies.push(now-x*200*1000/60)
    },()=>ticks[j]++)
   }
  }
- host.close(false);guest.close(false)
- assert.equal(joined,2)
- assert.deepEqual(received,[[],[0,5]])
- assert.deepEqual(logs[0],logs[1])
- assert.equal(logs[0].length,66)
+ for(const client of clients)client.close(false)
+ assert.equal(joined,clients.length)
+ for(const log of logs)assert.deepEqual(logs[0],log)
+ assert.equal(logs[0].length,33*clients.length)
  latencies.sort((a,b)=>a-b)
- t.diagnostic(JSON.stringify({ticks,medianMs:Math.round(latencies[33]),p95Ms:Math.round(latencies[62]),bytes}))
+ const medianMs=Math.round(latencies[Math.floor(latencies.length/2)])
+ const p95Ms=Math.round(latencies[Math.floor(latencies.length*.95)])
+ t.diagnostic(JSON.stringify({ticks,medianMs,p95Ms,bytes}))
  assert(Math.min(...ticks)>550)
- assert(latencies[62]<Math.max(...delays)*2.5+140)
+ assert(p95Ms<=Math.max(...delays)*1.5+95)
 })
 
 test('guest can retry a lost join and reopen the room in a fresh tab',async t=>{
@@ -107,4 +108,18 @@ test('guest can retry a lost join and reopen the room in a fresh tab',async t=>{
  const stranger=await roomRequest(cache,{id:host.id,op:'join',token:'b'.repeat(32),protocol,deck,round:0})
  assert.equal(stranger.status,409)
  back.close(false);host.close(false)
+})
+
+test('concurrent tabs sharing storage get separate team seats',async t=>{
+ const cache=memoryCache(),store=new Map(),original=globalThis.fetch
+ globalThis.location={protocol:'https:'}
+ globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}
+ t.after(()=>{globalThis.fetch=original;delete globalThis.location;delete globalThis.localStorage})
+ globalThis.fetch=async(url,{body})=>{
+  const reply=await roomRequest(cache,JSON.parse(body))
+  return {status:reply.status,headers:{get:()=>'application/json'},json:()=>reply.body}
+ }
+ const host=await connectDuel(null,0,deck,null,'teams')
+ const guests=await Promise.all([0,1,2].map(()=>connectDuel(host.id,0,deck)))
+ assert.deepEqual(guests.map(g=>g.seat),[2,-1,-2])
 })

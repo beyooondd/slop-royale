@@ -13,7 +13,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
  let selected=0,model,placing=false,angle,attack=0,pointer
  const ready=h=>h.owned&&h.need&&h.copies>=h.need
  function notify(){
-  $('albumBtn').querySelector('i').hidden=!bank.welcome&&!models.some((_,i)=>ready(bank.values(i)))
+  $('albumBtn').querySelector('i').hidden=!bank.welcome&&!pictures.some((_,i)=>ready(bank.values(i)))
  }
  function hide(){
   root.hidden=true;model?.removeFromParent();model=null;pointer=null
@@ -103,7 +103,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
    button.onclick=()=>{if(bank.switchDeck(n))choose(bank.deck[0],false)}
    $('deckTabs').append(button)
   }
-  const ids=[30,...models.map((_,i)=>i).filter(i=>i!==30)].filter(i=>{
+  const ids=[30,...pictures.map((_,i)=>i).filter(i=>i!==30)].filter(i=>{
    const c=bank.values(i)
    return [true,!c.radius&&!c.stationary,!!c.radius,!!c.stationary,c.owned][filter]
   })
