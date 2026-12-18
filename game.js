@@ -351,7 +351,7 @@ function prepareDuel(){
   mapIndex=(firstMap+roundNo)%titles.length
   resize();init();playing=true;refresh(0)
   hint('Раунд '+(roundNo+1)+'  •  '+titles[mapIndex])
- },msg=>menu(msg),points,roomProgress)
+ },msg=>menu(msg),points,roomProgress,()=>game.checkpoint())
 }
 function nextRound(){
  if(waiting)return
@@ -570,6 +570,7 @@ function renderHand(replaced=-1){
 }
 function onBattle(type,a,b){
  if(duel?.recovering)return
+ if(duel?.replaying&&!(duel.newAction&&(type==='spell'||type==='ult')))return
  mixer?.event(type,a,b,sideMe)
  if(type==='spawn'){squad.spawn(a);return}
  if(type==='play'){
@@ -629,9 +630,13 @@ function step(){
  const frozen=!!game.stop
  game.step()
  if(game.rush&&!frozen&&!game.result)raids.update(1/hz,game.all)
- if(game.result)finishRound(game.result.diff*sideMe,game.result.reason)
+ if(!duel&&game.result)finishRound(game.result.diff*sideMe,game.result.reason)
 }
 function order(seat,i,x,z,uid){
+ if(duel?.replaying){
+  game.play(seat,i,x,z,uid)
+  return
+ }
  if(seat===seatMe)pending.delete(uid?-uid:i)
  const played=game.play(seat,i,x,z,uid)
  if(!played&&seat===seatMe)hint('Ход отменён · положение изменилось')
@@ -829,7 +834,15 @@ function frame(now){
  }else if(modal.hidden||duel){
  if(playing&&duel){
   const restoring=duel.recovering
-  if(duel.advance(dt,order,step))hint('Ждём соединения…',.54)
+  if(duel.advance(dt,order,step,()=>{
+   squad.reset(game,current,mapIndex,seatMe)
+   if(game.hand(seatMe).some((i,j)=>cards[i]!==$('deck').children[j])){
+    if(input.selected>=0&&!game.hand(seatMe).includes(input.selected))input.clear()
+    renderHand()
+   }
+   if(game.stop)dial.show();else dial.hide()
+  }))hint('Ждём соединения…',.54)
+  if(game.result&&game.tick<=duel.confirmedTick)finishRound(game.result.diff*sideMe,game.result.reason)
   if(restoring&&!duel.recovering&&!done){
    squad.reset(game,current,mapIndex,seatMe);renderHand();if(game.stop)dial.show()
    hint('Бой восстановлен')

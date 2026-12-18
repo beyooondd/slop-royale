@@ -61,6 +61,24 @@ export class Battle{
   this.all=this.buildings.slice()
   this.events=[];this.journal=[]
  }
+ // Scheduled attacks close over the original actors. Restore their fields
+ // in place so an in-flight projectile still lands on the right target.
+ checkpoint(){
+  const {tick,elapsed,clock,overtime,result,serial}=this
+  const stop=this.stop&&{...this.stop},events=this.events.slice(),length=this.journal.length
+  const all=this.all.slice(),actors=all.map(a=>({...a}))
+  const players=this.players.map(p=>({...p,deck:p.deck.slice(),stats:p.stats.map(row=>({...row}))}))
+  return ()=>{
+   Object.assign(this,{tick,elapsed,clock,overtime,result,serial,stop,events,all})
+   this.journal.length=length
+   for(let j=0;j<all.length;j++){
+    const a=all[j],saved=actors[j]
+    for(const key in a)if(!(key in saved))delete a[key]
+    Object.assign(a,saved)
+   }
+   this.players.forEach((p,j)=>Object.assign(p,players[j]))
+  }
+ }
  tower(side,l){return this.buildings[(side===1?0:3)+l]}
  hand(side){return this.teams[side].deck.slice(0,4)}
  energyRate(){return max(this.rush?2:1,tempo(this.clock,this.overtime))*.46}
