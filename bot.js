@@ -1,4 +1,4 @@
-import {roster,canHitAir} from './tactics.js'
+import {roster,canHitAir,inOutage} from './tactics.js'
 import {randomStream,hz} from './battle.js'
 import {lanes,laneOf,clamp,dist2} from './board.js'
 // Difficulty changes reaction time, reserves and prediction. Except for Impossible income, both sides have
@@ -35,6 +35,7 @@ function skillScore(a,foes,team){
  const near=r=>foes.filter(t=>dist2(t,a)<r*r).length
  const hurt=a.hp/a.maxhp
  switch(a.i){
+  case 37:return foes.filter(t=>inOutage(a,t)).length*2
   case 32:return foes.filter(t=>!t.structure&&!t.stationary&&dist2(t,a)<=2.8**2).length*2
   case 30:return foes.filter(t=>!t.structure&&!t.stationary&&!t.flying&&dist2(t,a)<=3.6**2).length*2
   case 0:return foes.filter(t=>(t.big||laneOf(t.z)===a.l)&&(t.x-a.x)*a.side>=0).length*1.3

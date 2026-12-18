@@ -1,4 +1,4 @@
-import {roster,rotate,tempo,resolveDamage,verdict,canCast,canHitAir} from './tactics.js'
+import {inOutage,roster,rotate,tempo,resolveDamage,verdict,canCast,canHitAir} from './tactics.js'
 import {placement,formation,lanes,middle,laneOf,dist2,distance,clamp,contain,steer,separate} from './board.js'
 export const hz=30,dt=1/hz
 export const wingHP=2800,keepHP=4350
@@ -94,6 +94,7 @@ export class Battle{
    const unit=this.all.find(a=>a.uid===uid)
    if(!unit||unit.i!==i||unit.owner!==owner||!unit.hp||!unit.ultimate||unit.q<100||unit.stun>0||unit.deploy>0)
     return {ok:false,reason:'Ульта недоступна'}
+   if(i===37&&!this.all.some(t=>inOutage(unit,t)))return {ok:false,reason:'МАКС · нет бойцов врага в радиусе 3,6 м'}
    if(team.lock>0)return {ok:false,reason:'До ульты '+Math.ceil(team.lock)+' с'}
    return {ok:true,unit}
   }
@@ -326,6 +327,12 @@ export class Battle{
    case 14:area(a,2,180,t=>bump(t,x,z,1.38));break
    case 18:a.overdrive=4;break
    case 20:area(a,2.27,365,t=>bump(t,x,z,1.1));break
+   case 37:
+    for(const t of enemies)if(inOutage(a,t)){
+     interrupt(t,1.2)
+     this.damage(a,t,160,true)
+    }
+    break
    case 32:{
     const center={x,z},r=2.8
     const inRange=t=>!t.structure&&!t.stationary&&dist2(t,center)<=r*r

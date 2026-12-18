@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {C,V,TAU,PI,sin,cos,clamp,glow} from './mesh.js'
+import {outageRadius} from './tactics.js'
+import {C,V,TAU,PI,sin,cos,clamp,glow,canvas,paving} from './mesh.js'
 import {blue,red} from './garden.js'
 const real=s=>s===1?blue:red
 const height=a=>a.structure?1.9:a.flying?1.65:a.count?.53:.89
@@ -47,7 +48,8 @@ export function battleEffects(scene,camera,note){
   const el=document.createElement('div')
   el.className='floatNum '+style;el.textContent=text
   document.getElementById('numbers').append(el)
-  labels.push({x:a.x+.24*side,y:height(a)+.36,z:a.z,t:0,el})
+  const status=style==='offline'||style==='reboot'
+  labels.push({x:status?a.x:a.x+.24*side,y:height(a)+(status?1.51:.36),z:a.z,t:0,el})
  }
  function halo(x,y,z,tone,size,duration,opacity=1){
   const o=glow(scene,tone,x,y,z,size,opacity)
@@ -87,7 +89,59 @@ export function battleEffects(scene,camera,note){
   const o=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path),13,zigzag?.036:.054,5,false),mat(tone))
   add(o,duration,t=>o.material.opacity=1-t*t)
  }
+ // Build the two shared chat textures only on MAX's first shot.
+ const messages=[]
+ function messageShot(a,b,duration){
+  const urgent=a.hits%3===2
+  const map=messages[+urgent]??=canvas(128,108,c=>{
+   c.fillStyle='#111444'
+   c.beginPath();paving(c,1,2,126,89,30);c.fill()
+   c.fillStyle=urgent?'#ee1c67':'#275cfe'
+   c.strokeStyle='#e3ffff';c.lineWidth=6
+   c.beginPath();paving(c,7,7,114,77,24);c.fill();c.stroke()
+   c.beginPath();c.moveTo(22,71);c.lineTo(17,104);c.lineTo(54,81);c.fill()
+   c.fillStyle='white'
+   if(urgent){
+    c.fillRect(57,19,14,31);c.fillRect(57,58,14,13)
+   }else for(const x of [34,64,94]){
+    c.beginPath();c.arc(x,46,9,0,TAU);c.fill()
+   }
+  })
+  const from=center(a),to=V()
+  const packet=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false}))
+  add(packet,duration,t=>{
+   const size=(urgent?.73:.6)*(.68+.32*sin(t*PI))
+   packet.position.lerpVectors(from,to.set(b.x,height(b),b.z),t)
+   packet.position.y+=.44*sin(t*PI)
+   packet.scale.set(size,.844*size,1)
+   packet.material.rotation=.12*sin(t*TAU)*a.side
+  })
+  note(urgent?780:590,.068,.014,urgent?328:830,'sine')
+ }
+ function outage(a){
+  const {x,z}=a
+  label(a,'ПЕРЕЗАГРУЗКА','reboot')
+  const n=32,parts=new T.InstancedMesh(new T.BoxGeometry(1,1,1),mat(0xffffff),n)
+  const transform=new T.Object3D()
+  parts.frustumCulled=false
+  for(let j=0;j<n;j++)parts.setColorAt(j,C([0x40e8ff,0x7377ff,0xffffff,0xff4195][j%4]))
+  add(parts,.73,t=>{
+   const r=outageRadius*(1-(1-t)**3)
+   for(let j=0;j<n;j++){
+    const theta=TAU*j/n+.26*t
+    transform.position.set(x+sin(theta)*r,.13+.72*(1-t)**2,z+cos(theta)*r)
+    transform.rotation.y=theta
+    transform.scale.set(.135*r,.092,.083)
+    transform.updateMatrix();parts.setMatrixAt(j,transform.matrix)
+   }
+   parts.instanceMatrix.needsUpdate=true;parts.material.opacity=clamp(2.5-2.5*t)
+  })
+  note(695,.18,.041,150,'triangle')
+  note(438,.12,.032,654,'sine',.56)
+  note(783,.18,.026,952,'sine',.68)
+ }
  function shot(a,b,duration){
+  if(a.i===37)return messageShot(a,b,duration)
   const from=center(a),to=V(),c=a.structure?real(a.side):a.tone
   const o=new T.Mesh(a.structure?new T.SphereGeometry(.098,9,8):new T.OctahedronGeometry(.091),mat(c))
   const trail=glow(scene,c,0,0,0,.81,1.45)
@@ -178,6 +232,7 @@ export function battleEffects(scene,camera,note){
   }
  }
  function ultimate(a){
+  if(a.i===37)return outage(a)
   rumble=.084
   blast(a.x,a.z,a.tone,a.i===32?2.8:1.55)
   if(a.i===30){
@@ -247,7 +302,7 @@ export function battleEffects(scene,camera,note){
     if(a.i===16){rumble=.13;note(82,.36,.1,32,'triangle')}
     break
    case 'offline':
-    label(a,'НЕТ СЕТИ','critical')
+    label(a,'НЕТ СЕТИ','offline')
     blast(a.x,a.z,0x42caff,.87)
     note(655,.115,.021,166,'triangle')
     break
@@ -257,6 +312,10 @@ export function battleEffects(scene,camera,note){
     if(a.i===31)note(326,.145,.022,164,'triangle')
     break
    case 'death':
+    if(a.i===37){
+     label(a,'МАКС ВЫЛЕТЕЛ','offline')
+     note(492,.24,.025,82,'triangle')
+    }
     blast(a.x,a.z,real(a.side),a.structure?2:a.count?.48:.81)
     if(a.structure){sparks(a,0xaa906d,2.1,1,32,true);rumble=.18}
     if(a.structure)note(92,.45,.12,34,'triangle')

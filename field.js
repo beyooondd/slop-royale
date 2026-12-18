@@ -256,7 +256,11 @@ export function squadView(scene,models,camera,fire){
     v.m.position.x=sin(t*59)*a.flash*.31
     const delta=a.angle-v.angle
     v.angle+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*18)
-    v.m.rotation.y=v.angle-Math.sign(sin(v.angle))*.19
+    // Keep the chat face legible from the overhead camera on both teams.
+    if(a.i===37){
+     v.m.rotation.y=.63*sin(v.angle)
+     v.m.rotation.x=-.47
+    }else v.m.rotation.y=v.angle-Math.sign(sin(v.angle))*.19
     v.m.userData.pose(t,a.walk,a.swing,a.cast,a.foot)
     v.light.material.opacity=shield?.88:deploy?.78:.32
     v.light.scale.setScalar(a.body*(shield?7.6:4.2))

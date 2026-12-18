@@ -3,7 +3,9 @@ import {mailbox} from './mailbox.js'
 // Coordinates are hundredths of a world unit. Positive uid means 'cast this unit'.
 import {rank} from './loot.js'
 import {draftPairs} from './bot.js'
-export const protocol=11
+export const protocol=12
+// Keep pending friend requests across battle protocol upgrades.
+export const mailboxVersion=11
 export const seatsFor=mode=>mode==='teams'?[1,2,-1,-2]:[1,-1]
 export const maxTicks=18000
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
@@ -183,14 +185,16 @@ export function memoryCache(){
 }
 export function fileCache(storage){
  const prefix='slop.room.'+protocol+'.'
+ const mailboxPrefix='slop.room.'+mailboxVersion+'.'
+ const fullKey=k=>(k.startsWith('social:')?mailboxPrefix:prefix)+k
  // Same-file play across two local tabs. Do not touch the player's progress.
  for(let n=storage.length-1;n>=0;n--){
   const key=storage.key(n)
-  if(!key?.startsWith(prefix))continue
+  if(!key?.startsWith(prefix)&&!key?.startsWith(mailboxPrefix+'social:'))continue
   try{if(JSON.parse(storage.getItem(key)).expires<Date.now())storage.removeItem(key)}catch{}
  }
  return {
-  get(k){const row=JSON.parse(storage.getItem(prefix+k));return row?.expires>Date.now()?row.value:undefined},
-  set(k,value,{ttl}){storage.setItem(prefix+k,JSON.stringify({value,expires:Date.now()+ttl*1000}))}
+  get(k){const row=JSON.parse(storage.getItem(fullKey(k)));return row?.expires>Date.now()?row.value:undefined},
+  set(k,value,{ttl}){storage.setItem(fullKey(k),JSON.stringify({value,expires:Date.now()+ttl*1000}))}
  }
 }

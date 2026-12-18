@@ -1,5 +1,5 @@
 import {getCache} from '@vercel/functions'
-import {roomRequest,protocol} from '../rooms.js'
+import {roomRequest,protocol,mailboxVersion} from '../rooms.js'
 const response=(data,status)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
 export default {
  async fetch(req){
@@ -9,7 +9,8 @@ export default {
   let body
   try{body=JSON.parse(data)}catch{return response({error:'Формат'},400)}
   const start=performance.now()
-  const result=await roomRequest(getCache({namespace:'slop.duel.v'+protocol}),body)
+  const version=body?.op==='social'?mailboxVersion:protocol
+  const result=await roomRequest(getCache({namespace:'slop.duel.v'+version}),body)
   const reply=response(result.body,result.status)
   reply.headers.set('Server-Timing','room;dur='+(performance.now()-start).toFixed(1))
   return reply

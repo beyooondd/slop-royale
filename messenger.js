@@ -6,6 +6,14 @@ export function messenger(){
  const root=group(),frame=group(root,0,1),bot=group(frame)
  const cyan=0x19dfff,blue=0x2d53ff,purple=0x7222ef,ink=0x181347,white=0xf4ffff
  const fragments=[],jets=[]
+ const reconnect=group(frame)
+ ball(reconnect,ink,0,0,0,.622,.622,.136,silk,18)
+ for(let i=0;i<10;i++){
+  const theta=i*PI/5
+  box(reconnect,[0x1464eb,0x1189ff,0x0ebffa,cyan,white][Math.floor(i/2)],
+   .418*sin(theta),.418*cos(theta),.169,.123,.234,.064,lit,.029).rotation.z=-theta
+ }
+ batch(reconnect)
  box(bot,ink,0,0,-.063,1.37,1.37,.764,metal,.29)
  box(bot,purple,0,0,.083,1.449,1.449,.671,silk,.32)
  box(bot,blue,0,.031,.14,1.42,1.38,.63,silk,.309)
@@ -49,21 +57,27 @@ export function messenger(){
    c.setXYZ(i,.19*(1-h),.025+.51*h*h,1)
   }
  }
- root.userData.pose=(t,walk,swing)=>{
-  const phase=Math.floor((1-swing)*10),glitch=swing>.26&&swing<.84
-  const offset=glitch?.125*sin(phase*8):0
-  frame.position.y=.99+.076*sin(4*t)+.066*walk
+ root.userData.pose=(t,walk,swing,cast=0)=>{
+  const reboot=cast>.26&&cast<.86
+  const glitch=reboot||swing>.18&&swing<.87
+  const phase=Math.floor((1-(reboot?cast:swing))*12)
+  const offset=glitch?.163*sin(phase*8):0
+  frame.position.y=.99+.076*sin(4*t)+.066*walk+.14*sin(PI*cast)
   frame.rotation.z=.085*sin(t*2.7)+offset
-  frame.rotation.x=-.118+.19*walk
-  bot.position.x=offset
-  bot.position.y=glitch&&phase===4?-100:0
-  bot.position.z=.28*sin(PI*swing)
+  frame.rotation.x=-.118+.125*walk
+  bot.position.set(offset,0,.28*sin(PI*swing))
+  bot.visible=!reboot&&!(glitch&&phase>=4&&phase<=5)
+  reconnect.visible=reboot
+  reconnect.rotation.z=cast*PI*4
   jets.forEach((jet,j)=>jet.position.y=-.37+.047*cos(t*19+j))
   fragments.forEach((part,j)=>{
    const s=j%2?1:-1
-   if(glitch)part.position.set(s*(.19+.66*cos(phase+j)),(j-4.5)*.147,.64)
+   part.visible=glitch||j<4
+   if(reboot){
+    const r=.86+.48*sin(PI*(cast-.26)/.6),angle=j*PI/5-4*cast
+    part.position.set(r*cos(angle),r*sin(angle),.24*sin(j))
+   }else if(glitch)part.position.set(s*(.29+.69*cos(phase+j)),(j-4.5)*.147,.64)
    else if(j<4)part.position.set(s*(.75+.1*sin(t*3+j)),.3+.115*j+.085*sin(t*3+j),-.281)
-   else part.position.y=-100
   })
  }
  root.userData.pose(0,0,0)

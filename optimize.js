@@ -57,13 +57,13 @@ export function opponent(source){
  const root=source.clone(true),original=[],copy=[]
  source.traverse(o=>{if(o!==source&&o.isGroup)original.push(o)})
  root.traverse(o=>{if(o!==root&&o.isGroup)copy.push(o)})
- const backup=original.map(()=>[new T.Vector3(),new T.Quaternion()])
+ const backup=original.map(()=>[new T.Vector3(),new T.Quaternion(),true])
  root.userData.pose=(...params)=>{
- original.forEach((o,j)=>{backup[j][0].copy(o.position);backup[j][1].copy(o.quaternion)})
+ original.forEach((o,j)=>{backup[j][0].copy(o.position);backup[j][1].copy(o.quaternion);backup[j][2]=o.visible})
  source.userData.pose(...params)
  original.forEach((o,j)=>{
- copy[j].position.copy(o.position);copy[j].quaternion.copy(o.quaternion)
- o.position.copy(backup[j][0]);o.quaternion.copy(backup[j][1])
+ copy[j].position.copy(o.position);copy[j].quaternion.copy(o.quaternion);copy[j].visible=o.visible
+ o.position.copy(backup[j][0]);o.quaternion.copy(backup[j][1]);o.visible=backup[j][2]
  })
  }
  return root
