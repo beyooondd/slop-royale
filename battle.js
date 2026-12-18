@@ -1,6 +1,9 @@
 import {inOutage,roster,rotate,tempo,resolveDamage,verdict,canCast,canHitAir} from './tactics.js'
 import {placement,formation,lanes,middle,laneOf,dist2,distance,clamp,contain,steer,separate} from './board.js'
 export const hz=30,dt=1/hz
+export const whineRadius=3.3
+export const spillRadius=1.5,spillTicks=2*hz,cycleTicks=7*hz
+export const cycleSpeed=tick=>tick<=3*hz?1.5:tick<=5*hz?.5:1
 export const wingHP=2800,keepHP=4350
 const {min,max,abs,round}=Math
 const noop=()=>{}
@@ -9,7 +12,7 @@ const sideState=deck=>({
  deck:deck.slice(),mana:6,lock:0,stats:roster.map(cardStats),spent:0,wasted:0
 })
 export const bodySize=i=>i===30?.5:i===32?.46:[19,21,23].includes(i)?.213:[2,13,20,22].includes(i)?.385:roster[i]?.stationary?.53:.306
-export const scaleOf=i=>i===30?1.13:[19,21,23].includes(i)?.52:[0,1,3,6,32,38].includes(i)?.94:[2,4,5,13,18,22,25,26].includes(i)?.85:.762
+export const scaleOf=i=>i===30?1.13:[19,21,23].includes(i)?.52:[0,1,3,6,32,38].includes(i)?.94:[2,4,5,13,18,22,25,26,39,40,41].includes(i)?.85:.762
 export function randomStream(seed){
  let s=seed>>>0
  return ()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}
@@ -59,17 +62,17 @@ export class Battle{
   this.stop=null;this.result=null;this.serial=0
   for(const s of [1,-1])for(let l=0;l<3;l++)this.buildings.push(tower(s,l,++this.serial))
   this.all=this.buildings.slice()
-  this.events=[];this.journal=[]
+  this.events=[];this.journal=[];this.spills=[]
  }
  // Scheduled attacks close over the original actors. Restore their fields
  // in place so an in-flight projectile still lands on the right target.
  checkpoint(){
-  const {tick,elapsed,clock,overtime,result,serial}=this
+  const {tick,elapsed,clock,overtime,result,serial,spills}=this
   const stop=this.stop&&{...this.stop},events=this.events.slice(),length=this.journal.length
   const all=this.all.slice(),actors=all.map(a=>({...a}))
   const players=this.players.map(p=>({...p,deck:p.deck.slice(),stats:p.stats.map(row=>({...row}))}))
   return ()=>{
-   Object.assign(this,{tick,elapsed,clock,overtime,result,serial,stop,events,all})
+   Object.assign(this,{tick,elapsed,clock,overtime,result,serial,stop,events,all,spills})
    this.journal.length=length
    for(let j=0;j<all.length;j++){
     const a=all[j],saved=actors[j]
@@ -133,6 +136,7 @@ export class Battle{
    cd:.14,walk:0,angle:side*Math.PI/2,deploy:delay,delay,taunt:i===14?2:0,
    hits:0,running:0,epoch:0,ramp:0,rescue:true,flash:0,overdrive:0,
    swing:0,haste:0,dance:0,slow:0,ward:0,stun:0,jump:0}
+  if(i===40)a.cycle=0
   if(foot)Object.assign(a,{siege:false,body:.24,speed:1.46,range:.77,dmg:82,rate:.84})
   contain(a);this.all.push(a)
   this.emit('spawn',a)
@@ -140,6 +144,7 @@ export class Battle{
  }
  damage(a,b,n,skill=false,reflected=false){
   if(!b.hp||!n||b.side===1&&this.practice?.safe)return
+  if(!skill&&a.sad>0)n*=.75
   const cap=b.structure&&skill?(a.radius?.3:.4):1
   const raw=n*cap*(b.ward>0?.55:1),before=b.hp,armor=b.barrier
   resolveDamage(b,raw)
@@ -417,6 +422,12 @@ export class Battle{
      return
     }
     this.damage(a,b,amount)
+    if(i===39){
+     // Replace the array so a rollback keeps exactly the active puddles.
+     const pool={x:b.x,z:b.z,side:a.side,start:this.elapsed}
+     this.spills=this.spills.concat(pool)
+     this.emit('spill',a,pool)
+    }
     if(i===22&&!a.foot){this.death(a);return}
     if(i===37&&third&&b.hp&&!b.structure&&!b.stationary){
      interrupt(b,.6)
@@ -437,6 +448,15 @@ export class Battle{
     }
     if(i===0&&third||boosted)this.emit('burst',b,{r:1,tone:a.tone})
    }
+   if(i===41){
+    a.cries=(a.cries||0)+1
+    if(a.cries%2){
+     for(const t of this.foes(a)){
+      if(!t.structure&&!t.stationary&&dist2(a,t)<=whineRadius**2)t.sad=1.5
+     }
+     this.emit('whine',a,{radius:whineRadius})
+    }
+   }
    this.emit('attack',a,{target:b,travel})
    if(travel)this.after(travel,strike)
    else strike()
@@ -447,6 +467,7 @@ export class Battle{
  advance(a){
   if(!a.hp||a.side===-1&&this.practice?.freeze)return
   a.flash=max(0,a.flash-dt)
+  if(a.sad)a.sad=max(0,a.sad-dt)
   if(a.deploy>0){
    a.deploy=max(0,a.deploy-dt)
    if(!a.deploy)this.emit('land',a)
@@ -462,9 +483,15 @@ export class Battle{
    if(a.stationary&&(a.lifetime-=dt)<=0){this.death(a);return}
    if(!this.stop)charge(a,dt*3.68)
   }
+  if(a.i===40){
+   a.cycle=a.cycle%cycleTicks+1
+   if(a.cycle===1)this.emit('boost',a)
+   if(a.cycle===3*hz+1)this.emit('fatigue',a)
+  }
   if(a.stun||(!this.stop&&a.cast>.48))return
   const pace=(a.slow?.5:1)*(a.overdrive?2:a.dance?1+a.boost:a.haste?1.33:1)
-  a.cd-=dt*pace
+  const speed=pace*(a.i===40?cycleSpeed(a.cycle):1)
+  a.cd-=dt*speed
   if(a.i===10&&(a.healIn-=dt)<=0){
    a.healIn=3
    const ally=this.allies(a).filter(t=>!t.stationary&&t.hp<t.maxhp&&dist2(a,t)<=9)
@@ -480,7 +507,7 @@ export class Battle{
   if(!b?.hp)return
   const reach=this.reach(a,b)
   if(dist2(a,b)>reach*reach){
-   if(!a.stationary&&!a.structure)steer(a,b,a.speed*dt*pace*(this.stop?1.58:1),this.all)
+   if(!a.stationary&&!a.structure)steer(a,b,a.speed*dt*speed*(this.stop?1.58:1),this.all)
   }else{
    a.angle=Math.atan2(b.x-a.x,b.z-a.z)
    if(a.cd<=0)this.attack(a,b)
@@ -511,6 +538,14 @@ export class Battle{
    if(this.events.length){
     const pending=this.events;this.events=[]
     for(const e of pending)if(e.at<=this.elapsed)e.go();else this.events.push(e)
+   }
+   if(this.spills.length){
+    if(this.elapsed-this.spills[0].start>=spillTicks)
+     this.spills=this.spills.filter(p=>this.elapsed-p.start<spillTicks)
+    for(const t of this.all){
+     if(!t.hp||t.flying||t.structure||t.stationary)continue
+     if(this.spills.some(p=>p.side!==t.side&&dist2(t,p)<=spillRadius**2))t.slow=max(t.slow,2*dt)
+    }
    }
    const count=this.all.length
    for(let j=0;j<count;j++)this.advance(this.all[j])

@@ -1,3 +1,5 @@
+import {whiner} from './whiner.js'
+import {streetPair} from './street-pair.js'
 import {relic,trunk} from './relics.js'
 import {messenger} from './messenger.js'
 import {slop} from './slop.js'
@@ -415,6 +417,8 @@ export function hero(i){
  if(i===33)return slop()
  if(i===38)return textureHero(buildHero(i))
  if(i===37)return messenger()
+ if(i===39||i===40)return streetPair(i)
+ if(i===41)return whiner()
  if(i===30)return artes()
  if(i===11)return wolf()
  if(i===13)return capybara()

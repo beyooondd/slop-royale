@@ -2,12 +2,18 @@
 #numbers{position:absolute;inset:0;pointer-events:none}
 .floatNum{position:absolute;transform:translate(-50%,-50%);font:3cqh R;color:#fff;-webkit-text-stroke:.14em #270f36;paint-order:stroke fill;text-shadow:0 .11em #270f36}
 .floatNum.critical{color:#ffcb56;font-size:3.65cqh}
-.floatNum.offline,.floatNum.reboot{white-space:nowrap;font-size:1.85cqh;letter-spacing:.03em;color:white;line-height:1;padding:.55cqh .82cqh;background:#b91452;border:.21cqh solid #ffaccd;border-radius:.86cqh;box-shadow:0 .24cqh #220e49;-webkit-text-stroke:0;text-shadow:0 .1em #400c4f}
+.floatNum.offline,.floatNum.reboot,.floatNum.complaint{white-space:nowrap;font-size:1.85cqh;letter-spacing:.03em;color:white;line-height:1;padding:.55cqh .82cqh;background:#b91452;border:.21cqh solid #ffaccd;border-radius:.86cqh;box-shadow:0 .24cqh #220e49;-webkit-text-stroke:0;text-shadow:0 .1em #400c4f}
+.floatNum.complaint{background:#e9faff;color:#152d68;text-shadow:none;border-color:#239ada;border-radius:1.2cqh 1.2cqh 1.2cqh .13cqh}
 .floatNum.reboot{background:#1847cd;border-color:#7aeaff}
 .floatNum.heal{color:#81ff91}.floatNum.charge{color:#f693ff}
 .tag>i{display:block;position:absolute;top:108%;left:0;right:0;height:.6cqh;border-radius:.43cqh;background:linear-gradient(90deg,#ffd952 var(--fill),#13234d var(--fill));box-shadow:0 0 0 .15cqh #151434}
 .tag.dazed{filter:sepia(.8) saturate(2)}.tag.protected{outline:.33cqh solid #ffdf7b}.tag.frost{outline:.33cqh solid #c0ffff}
 .tag.smallUnit{width:3.15cqh;height:1.07cqh}.tag.smallUnit span:empty{display:none}
+.tag.sad::after,.tag.rush::before,.tag.tired::before{position:absolute;top:-1.55cqh;left:103%;white-space:nowrap;border-radius:.47cqh;background:#17213fdd;color:#adf6ff;padding:.12cqh .28cqh;font:1.4cqh R}
+.tag.sad::after{content:'−25%'}
+.tag.rush::before,.tag.tired::before{left:auto;right:103%}
+.tag.rush::before{content:'↑';color:#bdff48}
+.tag.tired::before{content:'↓';color:#ff8c83}
 .tag .quick{pointer-events:auto}
 #aimText,#noReward{position:absolute;bottom:24.4%;left:50%;transform:translateX(-50%);text-align:center;font:2.25cqh/1.24 R;color:#f2ffff;background:#061338dc;border:.26cqh solid #89faff;box-shadow:0 .4cqh #13194066;border-radius:3cqh;padding:.91cqh 2.5cqh;pointer-events:none}
 #aimText.bad{background:#53183eed;border-color:#ff8190}

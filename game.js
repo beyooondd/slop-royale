@@ -3,6 +3,9 @@ import {emblem,woodIcon} from './relics.js'
 import {mix} from './sound.js'
 import portraits from './art/portraits.js'
 import portraitAmir from './amirCard.js'
+import portraitCry from './art/cry.jpg'
+import portraitDrunk from './art/drunk.jpg'
+import portraitPunk from './art/punk.jpg'
 import portraitMax from './art/messenger.jpg'
 import portraitSlop from './art/slop.jpg'
 import portraitDuo from './art/duo.jpg'
@@ -104,7 +107,7 @@ for(let i=0;i<roster.length;i++){
  let model
  Object.defineProperty(models,i,{get:()=>model??=seeded(317+i,()=>indexed(occlude(hero(i))))})
 }
-const pictures=[...portraits,portraitP,portraitDuo,portraitSlop,emblem(false),emblem(true),woodIcon(),portraitMax,portraitAmir].map(src=>'url('+src+')')
+const pictures=[...portraits,portraitP,portraitDuo,portraitSlop,emblem(false),emblem(true),woodIcon(),portraitMax,portraitAmir,portraitDrunk,portraitPunk,portraitCry].map(src=>'url('+src+')')
 $('left').querySelector('i').style.backgroundImage=pictures[0];$('right').querySelector('i').style.backgroundImage=pictures[1]
 
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
@@ -561,7 +564,9 @@ for(let d of [.723,.893,1.108])tor(pedestal,0xf2bc68,0,d>1?-.118:-.01,0,d,.012).
 for(let j=0;j<20;j++)box(pedestal,0xffdc92,.812*sin(j*PI/10),-.006,.812*cos(j*PI/10),.047,.008,.047,metal).rotation.y=j*PI/10+PI/4
 batch(pedestal,false);shade(studio,0,0,2.33,1.61,.95,.004)
 const halo=glow(studio,blue,0,1.23,-1,4.2,.51)
-const album=collection({bank,pictures,models,studio,cam:photocam.clone(),halo,badge,note,menu,gift(){
+const album=collection({bank,pictures,models,studio,cam:photocam.clone(),halo,badge,note,menu,
+ previewVoice:()=>mixer?.event('whine',{x:0},null,1),
+ gift(){
  album.hide();home=false;finishRound(1,'',true)
 }})
 $('albumBtn').onclick=()=>album.show()

@@ -7,11 +7,12 @@ import {Color} from 'three'
 const chestIcon='<svg viewBox="0 0 100 80"><g stroke="#3b193d" stroke-width="4" stroke-linejoin="round"><path fill="#8f39dd" d="M7 68V29Q7 7 28 7h44q21 0 21 22v39z"/><path fill="#ffd353" d="M14 68V21L25 7h9L27 22v46zm72 0V21L75 7h-9l7 15v46z"/><path fill="#ffb528" d="M4 31h92v12H4zm2 32h88v10H6z"/><path fill="#fff084" d="M50 20 66 36 50 55 34 36Z"/></g><path fill="#901468" d="m50 28 7 8-7 10-7-10z"/><path fill="#fff" d="M18 0l3 9 10 3-10 3-3 9-3-9-10-3 10-3z"/></svg>'
 const lock='<svg viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="13" rx="3"/><path fill="none" stroke="white" stroke-width="3" d="M7 11V7a5 5 0 0 1 10 0v4"/><circle fill="#22325b" cx="12" cy="16" r="2"/></svg>'
 
-export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu,gift}){
+export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu,previewVoice,gift}){
  const $=id=>document.getElementById(id),root=$('album'),clones=[]
  let page=0,filter=0
  let selected=0,model,placing=false,angle,attack=0,pointer
- const order=[38,37,34,35,36,33,32,30,...pictures.map((_,i)=>i).filter(i=>![30,32,33,34,35,36,37,38].includes(i))]
+ const featured=[41,39,40,38,37,34,35,36,33,32,30]
+ const order=[...featured,...pictures.map((_,i)=>i).filter(i=>!featured.includes(i))]
  const ready=h=>h.owned&&h.need&&h.copies>=h.need
  function notify(){
   $('albumBtn').querySelector('i').hidden=!bank.welcome&&!pictures.some((_,i)=>ready(bank.values(i)))
@@ -55,7 +56,10 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   zone.onpointerdown=e=>{pointer=x(e);zone.setPointerCapture(e.pointerId)}
   zone.onpointermove=e=>{if(pointer!=null){angle+=(x(e)-pointer)*.016;pointer=x(e)}}
   zone.onlostpointercapture=()=>pointer=null
-  zone.onclick=()=>attack=1
+  zone.onclick=()=>{
+   attack=1
+   if(selected===41)previewVoice()
+  }
   choose(i??order[0],i!=null&&!bank.deck.includes(i))
  }
  function choose(i,place=true){
@@ -63,7 +67,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   model?.removeFromParent()
   model=clones[i]??=(i===31?displayBust():opponent(models[i]));studio.add(model)
   if(i===32)model.scale.setScalar(.91)
-  angle=i===31||i===32?0:.34;attack=0
+  angle=i===31||i===32||i===41?0:.34;attack=0
   studio.background=new Color(0x102357)
   halo.material.color.set(bank.values(i).tone)
   paint()
@@ -162,7 +166,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   }else{
    cam.position.set(0,1.26,6);cam.lookAt(0,.32,0)
    model.rotation.y=angle+.13*Math.sin(t*1.13)
-   model.userData.pose(t,0,attack,0)
+   model.userData.pose(t,0,selected===40?0:attack,selected===40?attack:0)
   }
   return [studio,cam]
  }

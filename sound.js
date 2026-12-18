@@ -54,10 +54,35 @@ export function mix(ac,settings){
   duck.gain.setTargetAtTime(.11,t,.026)
   duck.gain.setTargetAtTime(1,t+seconds,.28)
  }
+ // A nasal two-syllable slide, sent through the normal effects volume control.
+ function whine(now,x){
+  const voice=ac.createOscillator(),level=ac.createGain(),pan=ac.createStereoPanner()
+  voice.type='sawtooth'
+  voice.frequency.setValueAtTime(296,now)
+  for(const [at,pitch] of [[.09,412],[.21,314],[.29,382],[.44,267],[.58,162]])
+   voice.frequency.exponentialRampToValueAtTime(pitch,now+at)
+  for(const [at,v] of [[0,0],[.021,.073],[.166,.048],[.21,.006],[.26,.074],[.41,.058],[.59,0]])
+   level.gain.linearRampToValueAtTime(v,now+at)
+  for(const freq of [620,1570]){
+   const filter=ac.createBiquadFilter()
+   filter.type='bandpass';filter.Q.value=3.7
+   filter.frequency.setValueAtTime(freq,now)
+   filter.frequency.linearRampToValueAtTime(freq*.78,now+.58)
+   voice.connect(filter).connect(level)
+  }
+  pan.pan.value=Math.max(-.74,Math.min(.74,x*.088))
+  level.connect(pan).connect(fx)
+  voice.start(now);voice.stop(now+.6)
+ }
  const times=new Map()
  function event(type,a,b,side){
   const now=ac.currentTime
   if((times.get(type)??-1)>now||settings.muted||!settings.effects||document.hidden)return
+  if(type==='whine'){
+   times.set(type,now+1.1)
+   whine(now,a.x*side)
+   return
+  }
   const spec={
    attack:[.085,b?.travel?2300:870,.046,.085],
    hit:[.07,a?.structure?320:610,b?.skill?.12:.079,.125],

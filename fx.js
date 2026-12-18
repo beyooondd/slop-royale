@@ -48,7 +48,7 @@ export function battleEffects(scene,camera,note){
   const el=document.createElement('div')
   el.className='floatNum '+style;el.textContent=text
   document.getElementById('numbers').append(el)
-  const status=style==='offline'||style==='reboot'
+  const status=style==='offline'||style==='reboot'||style==='complaint'
   labels.push({x:status?a.x:a.x+.24*side,y:height(a)+(status?1.51:.36),z:a.z,t:0,el})
  }
  function halo(x,y,z,tone,size,duration,opacity=1){
@@ -155,9 +155,10 @@ export function battleEffects(scene,camera,note){
   }
   if(a.i===37)return messageShot(a,b,duration)
   const from=center(a),to=V(),c=a.structure?real(a.side):a.tone
-  const o=new T.Mesh(a.structure?new T.SphereGeometry(.098,9,8):new T.OctahedronGeometry(.091),mat(c))
+  const tear=a.i===41
+  const o=new T.Mesh(tear?new T.SphereGeometry(.123,10,8):a.structure?new T.SphereGeometry(.098,9,8):new T.OctahedronGeometry(.091),mat(c))
   const trail=glow(scene,c,0,0,0,.81,1.45)
-  o.scale.z=a.structure?1:2.7
+  o.scale.z=tear?1.46:a.structure?1:2.7
   add(o,duration,t=>{
    to.set(b.x,height(b),b.z);o.position.lerpVectors(from,to,t)
    o.position.y+=sin(t*PI)*(a.structure?.55:.26)
@@ -324,6 +325,26 @@ export function battleEffects(scene,camera,note){
     if(a.i===15)for(let k=0;k<3;k++)arc({x:a.x+.41*k,z:a.z-1.8,flying:true},a,0xcefbff)
     if(a.i===16){rumble=.13;note(82,.36,.1,32,'triangle')}
     break
+   case 'spill':
+    sparks(b,0xffc940,.84,.37,9)
+    note(214,.135,.026,377,'sine')
+    note(309,.123,.023,157,'sine',.09)
+    break
+   case 'boost':
+    halo(a.x,1.15,a.z,a.tone,1.98,.5)
+    note(268,.194,.027,784,'triangle')
+    break
+   case 'fatigue':
+    note(310,.193,.023,105,'triangle')
+    break
+   case 'whine':{
+    const phrases=['Ну за что?!','Я так не играю!','Нечестно!','Ну хватит!']
+    label(a,phrases[((a.cries-1)/2)%phrases.length],'complaint')
+    const wave=new T.Mesh(new T.RingGeometry(.967,1,48),mat(a.tone))
+    wave.rotation.x=PI/2;wave.position.set(a.x,.22,a.z)
+    add(wave,.61,t=>{wave.scale.setScalar(b.radius*(1-(1-t)**2));wave.material.opacity=.87*(1-t*t)})
+    break
+   }
    case 'offline':
     label(a,'НЕТ СЕТИ','offline')
     blast(a.x,a.z,0x42caff,.87)

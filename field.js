@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {group,tor,batch,lit,glow,shade,PI,TAU,sin,cos,C,V} from './mesh.js'
+import {canvas,group,tor,batch,lit,glow,shade,PI,TAU,sin,cos,C,V} from './mesh.js'
 import {opponent} from './optimize.js'
 import {roster} from './tactics.js'
-import {scaleOf} from './battle.js'
+import {scaleOf,spillRadius,spillTicks,cycleTicks,cycleSpeed} from './battle.js'
 import {placement,gridX,gridZ,lanes,tile,rows,cols,formation,clamp,floorHeight} from './board.js'
 import {blue,red} from './garden.js'
 const real=side=>side===1?blue:red
@@ -143,6 +143,26 @@ export function targeting(scene,models,camera){
  return {clear,show,animate}
 }
 
+// Draw from simulation state so an existing spill can be restored on reconnect.
+function spillTexture(){
+ return canvas(192,192,c=>{
+  c.translate(96,96)
+  c.beginPath()
+  for(let j=0;j<=144;j++){
+   const a=j*TAU/144,r=85+4*sin(a*7)+3*cos(a*11)+2*sin(a*17)
+   c.lineTo(r*sin(a),r*cos(a))
+  }
+  c.closePath()
+  c.fillStyle='#cd5c00bd';c.fill()
+  c.strokeStyle='#ffcc44';c.lineWidth=5;c.stroke()
+  for(let j=0;j<19;j++){
+   const r=31+42*(j%5)/5
+   c.beginPath();c.arc(r*cos(j*2.4),r*sin(j*2.4),2+j%6,0,TAU)
+   c.lineWidth=2;c.strokeStyle='#ffeca1';c.stroke()
+  }
+ })
+}
+
 // Models are pooled by card, not by side. A second cycle can deploy another
 // independently animated copy without duplicating its geometry and textures.
 // A single instanced draw per mage. Keep samples in world space so the
@@ -175,7 +195,25 @@ function shadowWake(root){
 }
 export function squadView(scene,models,camera,fire){
  const members=new Map(),pool=new Map()
- let side=1,owner=1,map=0
+ let side=1,owner=1,map=0,spillMap
+ const puddles=[]
+ function drawSpills(game){
+  for(let j=0;j<game.spills.length;j++){
+   const p=game.spills[j],age=game.elapsed-p.start
+   let pool=puddles[j]
+   if(!pool){
+    const mat=new T.MeshBasicMaterial({map:spillMap??=spillTexture(),transparent:true,depthWrite:false})
+    pool=new T.Mesh(new T.PlaneGeometry(2*spillRadius,2*spillRadius),mat)
+    pool.rotation.x=-PI/2
+    scene.add(pool);puddles.push(pool)
+   }
+   pool.visible=true
+   pool.position.set(p.x,floorHeight(p.x,p.z,map)+.087,p.z)
+   pool.scale.setScalar(.35+.65*Math.min(1,age/5))
+   pool.material.opacity=Math.min(1,(spillTicks-age)/10)
+  }
+  for(let j=game.spills.length;j<puddles.length;j++)puddles[j].visible=false
+ }
  function label(a){
   const tag=document.createElement('div')
   tag.className='tag'+(a.structure?' t':a.count?' smallUnit':'')
@@ -255,6 +293,7 @@ export function squadView(scene,models,camera,fire){
   for(const a of game.all)if(!a.structure&&a.hp)spawn(a)
  }
  function draw(game,time,dt,placing){
+  drawSpills(game)
   const placed=[]
   for(const [a,v] of members){
    if(!a.hp){remove(a);continue}
@@ -269,6 +308,7 @@ export function squadView(scene,models,camera,fire){
     const t=time+a.uid*.667+(a===game.stop?.actor?game.stop.age:0),shield=a.ward>0||a.barrier>0
     const deploy=a.deploy>0?a.deploy/a.delay:0
     v.tag.classList.toggle('protected',shield)
+    v.tag.classList.toggle('sad',a.sad>0)
     v.tag.classList.toggle('dazed',a.stun>0)
     v.tag.classList.toggle('frost',a.slow>0)
     if(a.barrier>0)text+=' +'+Math.ceil(a.barrier)
@@ -297,11 +337,21 @@ export function squadView(scene,models,camera,fire){
     if(a.i===37){
      v.m.rotation.y=.63*sin(v.angle)
      v.m.rotation.x=-.47
+    }else if(a.i===39||a.i===40||a.i===41){
+     v.m.rotation.y=(a.i===41?.64:.81)*sin(v.angle)
+     v.m.rotation.x=-.216
     }else v.m.rotation.y=v.angle-Math.sign(sin(v.angle))*.19
-    v.m.userData.pose(t,a.walk,a.swing,a.cast,a.foot)
+    if(a.i===40){
+     const speed=a.cycle?cycleSpeed(a.cycle):1
+     const use=deploy||Math.max(0,(a.cycle-cycleTicks+20)/20)
+     v.m.userData.pose(t,a.walk,a.swing,use,false,speed-1)
+     v.tag.classList.toggle('rush',speed>1)
+     v.tag.classList.toggle('tired',speed<1)
+     v.light.material.color.setHex(speed>1?a.tone:real(a.side))
+    }else v.m.userData.pose(t,a.walk,a.swing,a.cast,a.foot)
     v.light.material.opacity=shield?.88:deploy?.78:.32
     v.light.scale.setScalar(a.body*(shield?7.6:4.2))
-    top=scaleOf(a.i)*(a.mini?1.24:a.foot?1.18:a.i===32?2.31:a.i===2||a.i===11||a.i===4?2.48:a.i===13?1.68:2.09)+v.body.position.y
+    top=scaleOf(a.i)*(a.mini?1.24:a.foot?1.18:a.i===32||a.i===40?2.31:a.i===2||a.i===11||a.i===4?2.48:a.i===13?1.68:2.09)+v.body.position.y
    }
    const p=camera.project(a.x,top+y,a.z,side)
    // Stagger nearby labels instead of painting numbers on top of one another.
