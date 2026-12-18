@@ -1,0 +1,208 @@
+import * as T from 'three'
+import {C,V,TAU,PI,sin,cos,clamp,glow} from './mesh.js'
+import {blue,red} from './garden.js'
+const real=s=>s===1?blue:red
+const height=a=>a.structure?1.9:a.flying?1.65:a.count?.53:.89
+const center=a=>V(a.x,height(a),a.z)
+const mix=(a,b,t)=>a+(b-a)*t
+export function battleEffects(scene,camera,note){
+ const list=[],labels=[]
+ let side=1,rumble=0,frozen=false
+ function add(o,life,animate){
+  scene.add(o);list.push({o,life,t:0,animate,live:frozen})
+  animate(0)
+ }
+ function discard(o){
+  o.removeFromParent()
+  if(!o.isSprite)o.geometry.dispose()
+  o.material.dispose()
+  if(o.isInstancedMesh)o.dispose()
+ }
+ function clean(player){
+  side=player;rumble=0;frozen=false
+  for(const {o} of list)discard(o)
+  for(const l of labels)l.el.remove()
+  list.length=labels.length=0
+ }
+ const mat=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide,forceSinglePass:true})
+ function draw(dt,stop){
+  frozen=!!stop
+  for(let j=list.length-1;j>=0;j--){
+   const f=list[j]
+   if(stop&&!f.live)continue
+   f.t+=dt/f.life
+   if(f.t>=1){discard(f.o);list.splice(j,1)}else f.animate(f.t)
+  }
+  for(let j=labels.length-1;j>=0;j--){
+   const f=labels[j];f.t+=dt/.8
+   if(f.t>=1){f.el.remove();labels.splice(j,1);continue}
+   const p=camera.project(f.x,f.y+f.t*.89,f.z,side)
+   f.el.style.left=100*p.x+'%';f.el.style.top=100*p.y+'%'
+   f.el.style.opacity=clamp(2-f.t*2)
+  }
+  rumble=Math.max(0,rumble-dt*.46)
+ }
+ function label(a,text,style){
+  if(labels.length>20)return
+  const el=document.createElement('div')
+  el.className='floatNum '+style;el.textContent=text
+  document.getElementById('numbers').append(el)
+  labels.push({x:a.x+.24*side,y:height(a)+.36,z:a.z,t:0,el})
+ }
+ function halo(x,y,z,tone,size,duration,opacity=1){
+  const o=glow(scene,tone,x,y,z,size,opacity)
+  add(o,duration,t=>{o.material.opacity=opacity*(1-t)**2;o.scale.setScalar(size*(1+t*.37))})
+ }
+ function sparks(p,tone,r,duration,count=10,stone=false){
+  const g=stone?new T.DodecahedronGeometry(.091):new T.OctahedronGeometry(.035)
+  const pieces=new T.InstancedMesh(g,mat(tone),count)
+  const temp=new T.Object3D()
+  pieces.frustumCulled=false
+  add(pieces,duration,t=>{
+   for(let j=0;j<count;j++){
+    const theta=j*2.4+1,u=r*t*(.34+(j%7)/8)
+    temp.position.set(p.x+sin(theta)*u,.21+4*t*(1-t)*r*(.38+(j%4)/5),p.z+cos(theta)*u)
+    temp.rotation.set(t*3,j-t*3,t*6+.76*j);temp.scale.set(1,stone?1.1:3,1).multiplyScalar(1-.48*t)
+    temp.updateMatrix();pieces.setMatrixAt(j,temp.matrix)
+   }
+   pieces.material.opacity=clamp(2-t*2);pieces.instanceMatrix.needsUpdate=true
+  })
+ }
+ function blast(x,z,c,r=1){
+  const ring=new T.Mesh(new T.RingGeometry(.91,1,48),mat(c))
+  ring.rotation.x=PI/2;ring.position.set(x,.216,z)
+  add(ring,.47,t=>{ring.material.opacity=1-t;ring.scale.setScalar(r*(1-(1-t)**3))})
+  halo(x,.53,z,c,2.08*r,.41,.98)
+  sparks({x,z},c,r,.57)
+ }
+ function arc(a,b,tone,duration=.23,zigzag=true){
+  const from=center(a),to=center(b)
+  const path=[from]
+  for(let k=1;k<7;k++){
+   const v=from.clone().lerp(to,k/7)
+   if(zigzag){v.y+=.13*sin(k*4);v.z+=.1*cos(k*3)}
+   path.push(v)
+  }
+  path.push(to)
+  const o=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path),13,zigzag?.036:.054,5,false),mat(tone))
+  add(o,duration,t=>o.material.opacity=1-t*t)
+ }
+ function shot(a,b,duration){
+  const from=center(a),to=V(),c=a.structure?real(a.side):a.tone
+  const o=new T.Mesh(a.structure?new T.SphereGeometry(.098,9,8):new T.OctahedronGeometry(.091),mat(c))
+  const trail=glow(scene,c,0,0,0,.81,1.45)
+  o.scale.z=a.structure?1:2.7
+  add(o,duration,t=>{
+   to.set(b.x,height(b),b.z);o.position.lerpVectors(from,to,t)
+   o.position.y+=sin(t*PI)*(a.structure?.55:.26)
+   o.lookAt(to);trail.position.copy(o.position)
+  })
+  add(trail,duration,()=>{})
+ }
+ function slash(a){
+  const arc=new T.Mesh(new T.RingGeometry(.68,.77,28,1,-1.24,2.4),mat(a.tone))
+  arc.position.set(a.x,height(a),a.z);arc.rotation.x=-1.18
+  add(arc,.24,t=>{
+   arc.rotation.z=a.angle-PI/2+t*1.37-.71
+   arc.scale.setScalar((a.count?.55:.9)*(.72+.62*t));arc.material.opacity=1-t
+  })
+ }
+ function meteor(p,delay=.44,size=.24){
+  const rock=new T.Mesh(new T.IcosahedronGeometry(size,0),mat(0xff6734))
+  const trail=glow(scene,0xff990a,0,0,0,size*7,1.69)
+  add(rock,delay,t=>{
+   rock.position.set(p.x-2*(1-t),.28+4.7*(1-t*t),p.z-.45*(1-t))
+   rock.rotation.x=t*9;rock.rotation.z=t*7;trail.position.copy(rock.position)
+  })
+  add(trail,delay,()=>{})
+ }
+ function zone(a,{life,delay}){
+  const ring=new T.Mesh(new T.RingGeometry(.97,1,60),mat(a.tone))
+  ring.rotation.x=-PI/2;ring.position.set(a.x,.22,a.z);ring.scale.setScalar(a.radius)
+  add(ring,life,t=>ring.material.opacity=clamp((1-t)*4))
+  if(a.i===16)meteor(a,delay,.48)
+  if(a.i===29){
+   const box=new T.Mesh(new T.BoxGeometry(.75,.75,.75),mat(0xff9326))
+   const canopy=new T.Mesh(new T.SphereGeometry(.76,16,8,0,TAU,0,1.25),mat(0xffdd58))
+   add(box,delay,t=>{box.position.set(a.x+.22*sin(t*7),.28+4*(1-t),a.z);box.rotation.y=t*3})
+   add(canopy,delay,t=>{canopy.position.copy(box.position);canopy.position.y+=.6;canopy.material.opacity=clamp(5-5*t)})
+  }
+  if([17,27,28].includes(a.i)){
+   const bits=new T.InstancedMesh(new T.OctahedronGeometry(.056),mat(a.tone),48)
+   const temp=new T.Object3D()
+   bits.frustumCulled=false
+   add(bits,life,t=>{
+    for(let j=0;j<48;j++){
+     const u=(t*life+j*.087)%1,angle=2.4*j+t*life*(a.i===27?9:1)
+     const r=a.radius*(a.i===27?.1+u*.86:.21+(j%11)*.073)
+     temp.position.set(a.x+r*cos(angle),.14+(a.i===17?1-u:u)*2.68,a.z+r*sin(angle))
+     temp.scale.set(1,a.i===27?4:1.4,1).multiplyScalar(sin(PI*u))
+     temp.rotation.set(angle,j*1.7,t*8)
+     temp.updateMatrix();bits.setMatrixAt(j,temp.matrix)
+     if(a.i===28)bits.setColorAt(j,C([0xff53dd,0x64ffff,0xffde42][j%3]))
+    }
+    bits.instanceMatrix.needsUpdate=true
+   })
+  }
+ }
+ function ultimate(a){
+  rumble=.084
+  blast(a.x,a.z,a.tone,1.55)
+  if(a.i===0){
+   const dest=a.side*9
+   for(let j=0;j<14;j++){
+    const x=mix(a.x,dest,j/13),z=a.z+.47*cos(j*3)
+    const sword=new T.Mesh(new T.OctahedronGeometry(1),mat(j%2?0x8af4ff:0xf3ffff))
+    sword.scale.set(.098,1.23,.085);sword.rotation.z=-a.side*.76
+    add(sword,.97,t=>{
+     const f=(t-.033*j)*2.04
+     sword.visible=f>0;sword.position.set(x,2.67-2.72*f,z)
+     sword.material.opacity=clamp(1-f)
+    })
+   }
+  }
+  if(a.i===5||a.i===11||a.i===7){
+   const ring=new T.Mesh(new T.TorusGeometry(.72,.038,6,48,5),mat(a.tone))
+   add(ring,.95,t=>{
+    ring.position.set(a.x,.39+1.24*t,a.z);ring.rotation.set(PI/2+.17,0,9*t)
+    ring.scale.setScalar(.54+1.47*t);ring.material.opacity=1-t
+   })
+  }
+  for(let j=0;j<4;j++)note(261.6*2**(j/3),.47,.042,392*2**(j/3),'sine',j*.07)
+ }
+ function event(type,a,b){
+  switch(type){
+   case 'land':blast(a.x,a.z,real(a.side),a.count?.42:.86);break
+   case 'burst':blast(a.x,a.z,b.tone,b.r);break
+   case 'shield':halo(a.x,.96,a.z,0xffca41,2,.65);break
+   case 'hit':
+    halo(a.x,height(a),a.z,b.skill?b.a.tone:0xffedb1,b.skill?1.44:.74,.2)
+    if(b.lost>185||a.structure&&b.lost>100)label(a,'−'+Math.round(b.lost),b.skill?'critical':'')
+    break
+   case 'spell':zone(a,b);note(a.i===15?965:251,.32,.061,76,'triangle');break
+   case 'pulse':
+    blast(a.x,a.z,a.tone,a.radius)
+    if(a.i===15)for(let k=0;k<3;k++)arc({x:a.x+.41*k,z:a.z-1.8,flying:true},a,0xcefbff)
+    if(a.i===16){rumble=.13;note(82,.36,.1,32,'triangle')}
+    break
+   case 'attack':
+    if(b.travel)shot(a,b.target,b.travel)
+    else if(!a.stationary&&a.i!==24)slash(a)
+    note(b.travel?496:160,.088,a.count?.009:.016,b.travel?215:54,'triangle')
+    break
+   case 'death':
+    blast(a.x,a.z,real(a.side),a.structure?2:a.count?.48:.81)
+    if(a.structure){sparks(a,0xaa906d,2.1,1,32,true);rumble=.18}
+    note(a.structure?92:113,.32,a.structure?.14:.044,34,'triangle')
+    break
+   case 'steal':if(b>.5)label(a,'+'+Math.round(b)+' ⚡','charge');break
+   case 'heal':label(a,'+'+Math.ceil(b),'heal');halo(a.x,1,a.z,0x78ff98,1.57,.37);break
+   case 'beam':arc(a,b,0xff4030,.34,false);break
+   case 'arc':arc(a,b,0xfff975);break
+   case 'dash':arc(a,b,0x8bc9ff,.32,false);break
+   case 'meteor':meteor(a);break
+   case 'ult':ultimate(a);break
+  }
+ }
+ return {event,draw,clean,blast,get rumble(){return rumble},shake:n=>rumble=n}
+}

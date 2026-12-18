@@ -1,14 +1,10 @@
+import {wolf,goose,capybara} from './mascots.js'
+import {menagerie} from './menagerie.js'
 import {PI,TAU,sin,cos,abs,max,C,V,group,stone,metal,silk,skin,lit,mesh,ball,box,cyl,tor,rod,line,geo,shape,batch,glow} from './mesh.js'
 const gold=0xffbd54,white=0xece7e6,night=0x1b1933,ink=0x180f22,flesh=0xffc19b
-export const roster=[
- {name:'Ван Лин',playerOnly:true,job:'Мечник',skill:'Небесный разлом',info:'Волна духовных клинков наносит 940 урона всем врагам на линии и оглушает их на 1,8 с.',hp:2420,dmg:286,range:1.39,speed:1.14,rate:.8,cost:6,tone:0x5dcfff,hair:0x272339,robe:0x242f6a,eye:0xcd1026},
- {name:'Ая',job:'Чародейка',skill:'Лисий огонь',info:'Три огненных всплеска вокруг ближайшего врага. Каждый наносит 215 урона в радиусе 2,3 м.',hp:760,dmg:128,range:3.05,speed:.92,rate:1.25,cost:3,tone:0xff537e,hair:0xded7eb,robe:0xe32a44,eye:0xff6327},
- {name:'Рэн',job:'Страж',skill:'Печать бездны',info:'Удар по земле наносит 420 урона в радиусе 2,8 м. Рэн восстанавливает 650 здоровья и получает защиту на 5 с.',hp:2050,dmg:195,range:1.13,speed:.73,rate:1.48,cost:5,tone:0xcc61ff,hair:0x9a1933,robe:0x412438,eye:0xf78620},
- {name:'Мэй',job:'Лучница',skill:'Изумрудный дождь',info:'Град стрел наносит всем противникам на поле 250 урона. Союзные герои получают 400 здоровья.',hp:690,dmg:95,range:3.48,speed:1.05,rate:.84,cost:3,tone:0x38ffcb,hair:0x0d5257,robe:0x0b947e,eye:0x00aa96},
- {name:'Игнис',job:'Огненный дракон',skill:'Метеоритный дождь',info:'Четыре метеорита падают вокруг ближайшей цели. Каждый наносит 165 урона в радиусе 2,1 м.',hp:1190,dmg:157,range:2.81,speed:1.13,rate:1.2,cost:4,tone:0xff701d},
- {name:'Рафик',job:'Хранитель песков',skill:'Песчаная буря',info:'Буря наносит врагам на линии 390 урона. На 4 с их скорость движения и частота атак падают вдвое.',hp:1570,dmg:153,range:2.36,speed:.98,rate:1.07,cost:4,tone:0xffca50},
- {name:'Роман',job:'Хранитель времени',skill:'Стоп-кадр',info:'На 3 секунды время замирает. Только Роман движется и бьёт с двойным уроном. Ульта заряжается вдвое медленнее.',hp:1860,dmg:177,range:1.55,speed:1.32,rate:.73,cost:4,tone:0xffd566,hair:0x181624,robe:0x171925,eye:0x98652e,playerOnly:true}
-]
+import {roster} from './tactics.js'
+import {streetModel} from './street.js'
+export {roster}
 import {ignis,rafik} from './legends.js'
 import {textureHero} from './textile.js'
 import * as T from 'three'
@@ -377,7 +373,11 @@ function limb(b,i,s,h,arms,legs){
  }
  batch(a);batch(el)
 }
-export function hero(i){return textureHero(buildHero(i))}
+export function hero(i){
+ if(i===11)return wolf()
+ if(i===13)return capybara()
+ if(i===14)return goose()
+ return i>=19?menagerie(i):i>=7?streetModel(i,roster[i]):textureHero(buildHero(i))}
 function buildHero(i){
  if(i===4)return ignis()
  if(i===5)return rafik()

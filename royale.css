@@ -165,3 +165,38 @@ button{color:white;cursor:pointer}
 #picks .portrait div{background-position:50% 70%}
 #picks .portrait[data-hero="2"] div{background-position:50% 90%}
 #heroSheet{top:60.5%}
+
+/* Expanded collection and battle hand */
+#book{grid-template-rows:6cqh 27cqh 4cqh 5cqh minmax(0,1fr)}
+#shelf{overflow-y:auto;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,minmax(0,1fr));row-gap:1.55cqh;touch-action:pan-y;padding:1.1cqh 1.1cqh 1.7cqh;scrollbar-color:#87dcff #102260}
+#picks{grid-template-columns:repeat(4,1fr);padding-inline:1.3cqh}
+#book .portrait b{font-size:min(1.37cqw,2.02cqh)}
+#book .portrait i,#book .portrait em{font-size:1.82cqh;min-width:3.2cqh}
+#average{font-size:2.54cqh;color:#ffe3ff}
+#heroSheet{top:54%;gap:.66cqh}
+.description{font:700 min(1.42cqw,2.08cqh)/1.17 M;width:94%;color:#fff}
+#heroSheet .actions{margin-top:.34cqh}
+#rules>div{max-height:95cqh;overflow:auto}
+#rules p{font-size:2.21cqh}
+#deck .card[data-rank="3"]:after,.rank3,.portrait.r3,#deck .card[data-rank="3"]{background:linear-gradient(140deg,#fffbc6,#ff9b15 36%,#ffef79 65%,#eb6416)}
+#tabs{grid-template-columns:repeat(9,1fr);gap:.42cqh;margin-bottom:1.3cqh}
+#upcoming{position:absolute;bottom:6cqh;right:70%;width:min(7.54cqw,10.4cqh);height:10cqh;border:.32cqh solid #b4eaff;border-radius:1.4cqh;background-size:cover;background-position:center;box-shadow:0 .6cqh #121635,inset 0 -3cqh 2cqh #081332;display:grid;align-items:end;text-align:center;font:1.57cqh R;text-shadow:0 .2cqh #000;padding:.44cqh}
+#upcoming:before{content:'ДАЛЕЕ';position:absolute;bottom:104%;width:100%;font:1.78cqh R;color:#ffedb5;paint-order:stroke fill;-webkit-text-stroke:.43cqh #112142}
+#ghost.area{transform:translate(-50%,-50%);width:var(--width);height:var(--height);aspect-ratio:auto;background:#ff77384d!important;border:.4cqh dashed #ffeb83}
+#ghost.area:after{top:47%;left:46%;height:10%;width:8%;border-radius:50%;clip-path:none}
+#timer:not([data-phase=""]):after{content:attr(data-phase);position:absolute;left:104%;color:#ffe37a;white-space:nowrap;text-shadow:0 .25cqh #210d31}
+.quick{position:absolute;left:100%;top:-3cqh;border-radius:50%;width:5cqh;height:5cqh;background:#ffae18;border:.3cqh solid #fff4a1;box-shadow:0 .39cqh #542041}
+.quick:before{content:'⚡';font-size:3cqh}
+.tag:not(.t) span{white-space:nowrap}
+#deck .card.played i{font-size:2.2cqh;background:#207359}
+#deck .card span{font-size:min(1.22cqw,1.88cqh)}
+
+#gift svg,#boxInfo svg{height:5.5cqh}
+#shelf :is(.portrait,#gift,#boxInfo){touch-action:pan-y}
+#shelf .portrait div{background-position:center 43%}
+#shelf .portrait i,#shelf .portrait em{font-size:1.55cqh;padding:.2cqh .43cqh}
+#book .portrait b{font-size:min(1.33cqw,1.89cqh);bottom:.74cqh}
+#book .portrait small{position:absolute;bottom:.8cqh;left:.5cqh;border-radius:50%;background:#ab32db;border:.2cqh solid #fed4ff;color:white;font:1.7cqh/2.6cqh R;width:2.9cqh}
+.tag.dormant span:before{content:'Zz ';color:#ffe68b}
+#upcoming{right:calc(50% + min(21cqw,37cqh));color:white}
+@media(max-aspect-ratio: 4/3){#upcoming{right:71%}}

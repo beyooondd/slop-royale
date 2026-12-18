@@ -1,9 +1,10 @@
+import {strait} from './strait.js'
 import * as T from 'three'
 import {PI,TAU,sin,cos,abs,max,min,pow,sqrt,R,pick,clamp,C,V,group,stone,metal,silk,skin,lit,mesh,ball,box,cyl,tor,rod,line,geo,shape,batch,glow,shade,canvas} from './mesh.js'
 import {lanes,garden,tower,blue,red} from './garden.js'
 import {sweep} from './armor.js'
 import {flatten,indexed} from './optimize.js'
-export const titles=['Сад духов','Лавовая кузня','Пустыня смерти']
+export const titles=['Сад духов','Лавовая кузня','Пустыня смерти','Крымский мост']
 const iron=0x332c3d,steel=0x655568,trim=0xa46335,hot=0xff4c09,melt=0xffbf34,gold=0xf6c159,brass=0xc08d41,dirt=0xaf6342,khaki=0x68653f,ochre=0xc39357,night=0x2d2932
 const rock=[0x302c40,0x453747,0x362b3b,0x473043,0x201e32]
 function fogOfSparks(p,lava){
@@ -429,6 +430,7 @@ export function arena(scene,index){
  const root=group(scene),time={value:0},lava=index===1
  let update
  if(!index)update=garden(root)
+ else if(index===3)update=strait(root)
  else{
  land(root,lava,time)
  if(lava){magma(root,time);basalt(root)}else sand(root)
@@ -448,6 +450,6 @@ export function arena(scene,index){
 }
 export function climate(scene,index){
  const [sun,fill,sky]=scene.children.filter(o=>o.isLight)
- let [a,b,c,d,e,f,g]=[[0xffe6c6,1.77,0xa6c9ff,1.73,0xfffaff,0xe2beff,.89],[0xffd2b4,1.46,0xff6026,2.37,0xadb4ff,0xff5a27,1.064],[0xffe1b5,1.97,0xffca93,1.28,0xb8deff,0xffb779,.94]][index]
+ let [a,b,c,d,e,f,g]=[[0xffe6c6,1.77,0xa6c9ff,1.73,0xfffaff,0xe2beff,.89],[0xffd2b4,1.46,0xff6026,2.37,0xadb4ff,0xff5a27,1.064],[0xffe1b5,1.97,0xffca93,1.28,0xb8deff,0xffb779,.94],[0xffedcb,2.05,0x72c9ff,1.36,0xdbf4ff,0x99ccff,1.05]][index]
  sun.color.setHex(a);sun.intensity=b;fill.color.setHex(c);fill.intensity=d;sky.color.setHex(e);sky.groundColor.setHex(f);sky.intensity=g
 }

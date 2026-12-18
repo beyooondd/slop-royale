@@ -1,5 +1,6 @@
 import {rank,boxes,chances,rarity,maxLevel} from './loot.js'
 import {opponent} from './optimize.js'
+import {deckDrag,relativePoint} from './controls.js'
 import {Color} from 'three'
 
 const chestIcon='<svg viewBox="0 0 100 80"><g stroke="#3b193d" stroke-width="4" stroke-linejoin="round"><path fill="#8f39dd" d="M7 68V29Q7 7 28 7h44q21 0 21 22v39z"/><path fill="#ffd353" d="M14 68V21L25 7h9L27 22v46zm72 0V21L75 7h-9l7 15v46z"/><path fill="#ffb528" d="M4 31h92v12H4zm2 32h88v10H6z"/><path fill="#fff084" d="M50 20 66 36 50 55 34 36Z"/></g><path fill="#901468" d="m50 28 7 8-7 10-7-10z"/><path fill="#fff" d="M18 0l3 9 10 3-10 3-3 9-3-9-10-3 10-3z"/></svg>'
@@ -7,6 +8,7 @@ const lock='<svg viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="13" r
 
 export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu,gift}){
  const $=id=>document.getElementById(id),root=$('album'),clones=[]
+ let page=0,filter=0
  let selected=0,model,placing=false,angle,attack=0,pointer
  const ready=h=>h.owned&&h.need&&h.copies>=h.need
  function notify(){
@@ -17,7 +19,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   root.replaceChildren()
  }
  function show(i){
-  bank.reload()
+  bank.reload();filter=0;page=Math.floor((i??bank.deck[0])/10)
   $('home').hidden=true
   root.hidden=false
   root.innerHTML=`
@@ -25,26 +27,29 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
    <div id="spin" aria-label="Повернуть героя"></div>
    <section id="heroSheet"></section>
    <section id="book">
-    <div class="bookTitle">БОЕВАЯ КОЛОДА<button class="minor" id="odds">ШАНСЫ</button></div>
+    <div class="bookTitle">КОЛОДА <span id="average"></span><nav id="deckTabs"></nav><button class="minor" id="odds">Шансы</button><aside id="present"></aside></div>
     <div id="picks" class="albumGrid"></div>
     <div id="pickHint" role="status"></div>
-    <div class="bookTitle">КОЛЛЕКЦИЯ <span id="owned"></span></div>
+    <div class="bookTitle"><span id="owned"></span><button class="minor" id="category"></button><nav id="pages"><button class="minor" id="prevPage" aria-label="Назад">‹</button><span></span><button class="minor" id="nextPage" aria-label="Далее">›</button></nav></div>
     <div id="shelf" class="albumGrid"></div>
    </section>
    <div id="rules" hidden>
     <div><strong>СУНДУКИ ЗА ПОБЕДУ</strong>
     <p>Один сундук за три победы в серии. Шанс получить лазурный — 57%, магический — 33%, легендарный — 10%.</p>
-    <table><tr><th>Герой</th>${rarity.map(r=>'<th>'+r+'</th>').join('')}</tr>
+    <table><tr><th>Герой</th>${rarity.slice(0,3).map(r=>'<th>'+r+'</th>').join('')}</tr>
     ${chances.map((row,j)=>'<tr><td>'+boxes[j]+'</td>'+row.map(n=>'<td>'+n+'%</td>').join('')+'</tr>').join('')}</table>
-    <p>В каждой редкости сначала выпадают новые герои. После двух повторов гарантирован новый герой из оставшихся. В стартовом сундуке тоже есть эта гарантия.</p>
+    <p>Ван Лин · Небесная карта · 0,01% за победный сундук любого типа. В стартовом сундуке и гарантии его нет. Таблица действует для остальных 99,99%.</p><p>В каждой редкости сначала выпадают новые герои. После двух повторов гарантирован новый герой из оставшихся. В стартовом сундуке тоже есть эта гарантия.</p>
     <p>В сундуке 1, 2 или 3 карты героя. Первая открывает его, остальные идут на прокачку до ${maxLevel} уровня. Уровень даёт +4% к базовому здоровью и урону. В дуэлях уровни и бонусы отключены.</p>
     <button class="chunk sky">ПОНЯТНО</button></div>
    </div>`
   $('leaveAlbum').onclick=()=>menu()
   $('odds').onclick=()=>{$('rules').hidden=false}
   $('rules').onclick=()=>{$('rules').hidden=true}
+  $('category').onclick=()=>{filter=(filter+1)%5;page=0;paint()}
+  $('prevPage').onclick=()=>{page--;paint()}
+  $('nextPage').onclick=()=>{page++;paint()}
   const zone=$('spin')
-  const x=e=>root.getBoundingClientRect().width<root.clientWidth-1?e.clientY:e.clientX
+  const x=e=>relativePoint(e,$('stage')).x*root.clientWidth
   zone.onpointerdown=e=>{pointer=x(e);zone.setPointerCapture(e.pointerId)}
   zone.onpointermove=e=>{if(pointer!=null){angle+=(x(e)-pointer)*.016;pointer=x(e)}}
   zone.onlostpointercapture=()=>pointer=null
@@ -64,9 +69,12 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
  function card(i,n){
   const h=bank.values(i),b=document.createElement('button'),inDeck=bank.deck.includes(i)
   b.className='portrait r'+rank[i]+(!h.owned?' locked':'')+(n==null&&selected===i?' picked':'')
-  b.dataset.hero=i
+  b.dataset.hero=i;b.dataset.rank=rank[i]
+  if(n!=null)b.dataset.slot=n
+  b.title=h.name+' · '+h.cost+' энергии · '+h.job
   b.setAttribute('aria-label',(n==null?'':'Место '+(n+1)+' · ')+h.name+(h.owned?' · уровень '+h.level:' · закрыт'))
   b.innerHTML='<div></div><b>'+h.name+'</b><i>'+(n!=null?n+1:!h.owned?lock:ready(h)?'↑':'УР.'+h.level)+'</i>'+(n==null&&inDeck?'<em>✓</em>':'')
+  b.innerHTML+='<small>'+h.cost+'</small>'
   b.firstChild.style.backgroundImage=pictures[i]
   if(ready(h)&&n==null)b.querySelector('i').className='canGrow'
   b.onclick=()=>{
@@ -75,27 +83,50 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
     placing=false;paint('Готово! '+bank.values(selected).name+' · место '+(n+1));note(624,.21,.06,959)
    }
   }
+  deckDrag({stage:$('stage'),root,card:b,id:i,label:$('pickHint'),allow:h.owned,drop:(id,slot)=>{
+   if(slot===-1||!bank.place(id,slot))return paint('Колода без изменений')
+   choose(id,false);$('pickHint').textContent=h.name+' · место '+(slot+1)
+  }})
   return b
  }
  function paint(message){
   const h=bank.values(selected),deck=bank.deck
+  $('average').textContent='⚡ '+(deck.reduce((n,i)=>n+bank.values(i).cost,0)/8).toFixed(1)
   $('picks').replaceChildren(...deck.map(card))
   $('picks').classList.toggle('placing',placing)
-  $('shelf').replaceChildren(...models.map((_,i)=>card(i)))
+  $('deckTabs').replaceChildren()
+  if(bank.active>=0)for(const n of [0,1,2]){
+   const button=document.createElement('button')
+   button.className='minor';button.textContent=n+1;button.title='Колода '+(n+1)
+   button.setAttribute('aria-pressed',String(bank.active===n))
+   button.onclick=()=>{if(bank.switchDeck(n))choose(bank.deck[0],false)}
+   $('deckTabs').append(button)
+  }
+  const ids=models.map((_,i)=>i).filter(i=>{
+   const c=bank.values(i)
+   return [true,!c.radius&&!c.stationary,!!c.radius,!!c.stationary,c.owned][filter]
+  })
+  const count=Math.max(1,Math.ceil(ids.length/10))
+  page=(page+count)%count
+  $('category').textContent=['Все карты','Бойцы','Магия','Здания','Открытые'][filter]+' ▾'
+  $('pages').querySelector('span').textContent=(page+1)+' / '+count
+  $('nextPage').disabled=$('prevPage').disabled=count<2
+  $('shelf').replaceChildren(...ids.slice(page*10,page*10+10).map(i=>card(i)))
   const extra=document.createElement('button')
   extra.id=bank.welcome?'gift':'boxInfo'
   extra.innerHTML=chestIcon+'<span>'+(bank.welcome?'Забрать':'Сундуки')+'</span>'
   extra.onclick=bank.welcome?gift:$('odds').onclick
-  $('shelf').append(extra)
+  $('present').replaceChildren(extra)
   $('owned').textContent=bank.owned+' / '+models.length
-  $('pickHint').textContent=message||(placing?h.name+' · нажми на место в колоде':'Первые двое начинают бой. Выбери героя внизу.')
+  $('pickHint').textContent=message||(placing?h.name+' · нажми на место в колоде':'Перетащи карту в колоду. Первые четыре начнут бой.')
   const advance=!!h.need&&h.owned
   const stat=(s,k,v)=>'<span>'+s+' <b>'+k+'</b>'+(advance?' <i>→ '+v+'</i>':'')+'</span>'
   $('heroSheet').innerHTML=`
    <div class="heroName">${h.name} ${badge(selected)}</div>
    <div class="job">${h.owned?'УР. '+h.level+' · ':''}${h.job} · ${h.cost} энергии</div>
-   <div class="statRow">${stat('Здоровье',h.hp,h.nextHP)}${stat('Урон',h.dmg,h.nextDmg)}</div>
+   <div class="statRow">${h.radius?'<span>Радиус <b>'+h.radius+' м</b></span>':stat('Здоровье',h.hp,h.nextHP)}${selected===28?stat('Бонус',Math.round(h.strength*42)+'%',Math.round((h.strength+.04)*42)+'%'):stat('Урон',h.dmg,h.nextDmg)}</div>
    <div class="job">${h.skill}${h.bonus.charge?' · Заряд +'+h.bonus.charge+'%':''}</div>
+   <div class="description">${selected===28?h.info.replace('42%',Math.round(h.strength*42)+'%'):h.info}</div>
    <div class="actions">${h.owned?`
     <button class="chunk green" id="grow" ${ready(h)?'':'disabled'}>${advance?'Улучшить '+h.copies+'/'+h.need:'Макс. уровень'}</button>
     <button class="chunk" id="equip">${placing?'Отмена':deck.includes(selected)?'Сменить место':'В колоду'}</button>`
@@ -105,7 +136,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
    $('equip').onclick=()=>{placing=!placing;paint()}
    $('grow').onclick=()=>{
     if(!bank.levelUp(selected))return
-    attack=1;paint(h.name+' · уровень '+(h.level+1)+'! Здоровье и урон выросли.')
+    attack=1;paint(h.name+' · уровень '+(h.level+1)+'! Карта усилена.')
     $('heroSheet').animate([{filter:'brightness(3)'},{filter:'none'}],{duration:720})
     ;[523,659,784,1047].forEach((f,j)=>note(f,.51,.06,f,'sine',j*.085))
    }

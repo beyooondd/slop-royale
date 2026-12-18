@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {PI,TAU,sin,cos,abs,max,min,pow,sqrt,R,pick,clamp,C,V,group,stone,metal,silk,skin,lit,mesh,ball,box,cyl,tor,rod,line,geo,shape,batch,glow,shade,canvas} from './mesh.js'
-export const lanes=[-2.6,1.87],blue=0x40dbff,red=0xff4b68
+import {lanes} from './board.js'
+export {lanes}
+export const blue=0x40dbff,red=0xff4b68
 const gold=0xf5b649,wood=0x962d26,navy=0x1d2542
 function meadow(){
  const a=canvas(2048,1536,(c,w,h)=>{
