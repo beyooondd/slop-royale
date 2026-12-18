@@ -217,26 +217,77 @@ $('formatButton').onclick=pickFormat
 function draft(choices=draftPairs(),submit=null){
  const mine=[],other=[],picks=[]
  const panel=$('draft')
+ // Capture the actual arena once. No live blur pass or animated lobby behind the draft.
+ r.shadowMap.enabled=!compact
+ enterMap(submit?firstMap:mapIndex)
+ const backdrop=document.createElement('canvas')
+ backdrop.width=900;backdrop.height=488
+ const hidden=scene.children.filter(o=>o.visible&&!o.isLight&&o!==current.root)
+ const towers=current.buildings.map(o=>o.a.visible)
+ hidden.forEach(o=>o.visible=false)
+ current.buildings.forEach(o=>o.a.visible=true)
+ r.shadowMap.needsUpdate=true
+ renderFrame(scene,makeCamera().camera)
+ backdrop.getContext('2d').drawImage(view,0,0,900,488)
+ hidden.forEach(o=>o.visible=true)
+ current.buildings.forEach((o,j)=>o.a.visible=towers[j])
+ panel.classList.add('drafting')
  panel.hidden=false
+ panel.innerHTML=`<button class="minor draftExit">‹ Меню</button>
+ <header class="rack opponentRack"><strong>Соперник</strong><div></div></header>
+ <section class="duoPick"><h1>Выбери карту</h1><div class="pair"></div>
+ <div class="draftProgress"><i></i><b></b></div>
+ <p>${submit?'Ещё 4 карты передаст соперник':'Вторая карта достанется боту'}</p></section>
+ <footer class="rack playerRack"><strong>Вы</strong><div></div></footer>
+ <button class="minor draftHelp" aria-label="Описание карт">?</button>
+ <section class="draftDetails" hidden></section>`
+ panel.prepend(backdrop)
+ const details=panel.querySelector('.draftDetails')
+ panel.querySelector('.draftHelp').onclick=()=>details.hidden=false
+ function leave(){panel.hidden=true;panel.classList.remove('drafting');panel.replaceChildren()}
+ panel.querySelector('.draftExit').onclick=()=>{leave();menu()}
+ function rack(selector,ids){
+  const row=panel.querySelector(selector+' div')
+  row.replaceChildren()
+  for(let k=0;k<8;k++){
+   const i=ids[submit&&seatMe<0?k-4:k],slot=document.createElement('span')
+   if(i==null)slot.textContent='?'
+   else{
+    slot.style.backgroundImage=pictures[i]
+    slot.title=roster[i].name
+    slot.innerHTML='<em>'+roster[i].cost+'</em>'
+    if(k===ids.length-1+(submit&&seatMe<0?4:0))slot.className='dealt'
+   }
+   row.append(slot)
+  }
+ }
  function show(){
   const n=mine.length
   if(n===choices.length){
-   panel.hidden=true
+   leave()
    if(submit)return submit(picks)
    draftDeck={mine,other}
    try{sessionStorage.setItem(draftKey,JSON.stringify({mine,other,time:Date.now()}))}catch{}
    chooseBot();return
   }
-  panel.innerHTML='<div class="chooser draftPick"><h1>Драфт · '+(n+1)+' / '+choices.length+'</h1><p>'+(submit?'Выбери 4 карты. Ещё 4 передаст соперник.':'Вторая карта достанется боту.')+'</p><section></section><aside></aside><button class="minor">В меню</button></div>'
-  panel.querySelector('button').onclick=()=>menu()
+  rack('.opponentRack',other);rack('.playerRack',mine)
+  panel.querySelector('.draftProgress i').style.width=100*n/choices.length+'%'
+  panel.querySelector('.draftProgress b').textContent='Карта '+(n+1)+' из '+choices.length
+  const pair=panel.querySelector('.pair')
+  pair.replaceChildren()
+  details.innerHTML=choices[n].map(i=>'<article><b>'+roster[i].name+' · '+roster[i].skill+'</b><p>'+roster[i].info+'</p></article>').join('')+'<button class="minor">К выбору</button>'
+  details.querySelector('button').onclick=()=>details.hidden=true
   for(const [pos,i] of choices[n].entries()){
    const h=roster[i],b=document.createElement('button')
-   b.className='modeChoice'
-   b.innerHTML='<div style="background-image:'+pictures[i]+'"></div><b>'+h.name+' · '+h.cost+' ⚡</b><span>'+h.info+'</span>'
+   b.className='draftCard'
+   b.style.setProperty('--rim',rarityColor[rank[i]])
+   b.setAttribute('aria-label',h.name+', '+h.cost+' энергии. '+h.info)
+   b.title=h.info
+   b.innerHTML='<span></span><b>'+h.name+'</b><em>'+h.cost+'</em>'
+   b.firstChild.style.backgroundImage=pictures[i]
    b.onclick=()=>{picks.push(pos);mine.push(i);other.push(choices[n][1-pos]);note(422+n*40);show()}
-   panel.querySelector('section').append(b)
+   pair.append(b)
   }
-  panel.querySelector('aside').innerHTML=Array.from({length:8},(_,j)=>j<n?'<i title="'+roster[mine[j]].name+'" style="background-image:'+pictures[mine[j]]+'"></i>':'<i class="empty"></i>').join('')
  }
  show()
 }
@@ -835,7 +886,7 @@ function frame(now){
  if(playing&&duel){
   const restoring=duel.recovering
   if(duel.advance(dt,order,step,()=>{
-   squad.reset(game,current,mapIndex,seatMe)
+   squad.reconcile(game,current)
    if(game.hand(seatMe).some((i,j)=>cards[i]!==$('deck').children[j])){
     if(input.selected>=0&&!game.hand(seatMe).includes(input.selected))input.clear()
     renderHand()

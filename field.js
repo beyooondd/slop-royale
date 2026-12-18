@@ -208,6 +208,14 @@ export function squadView(scene,models,camera,fire){
    members.set(a,v)
   }
  }
+ // Rollback restores existing actors in place. Keep their meshes, animation
+ // angles, labels and touch targets. Only recreate actors changed by replay.
+ function reconcile(game,arena){
+  const live=new Set(game.all.filter(a=>a.hp))
+  for(const a of members.keys())if(!live.has(a))remove(a)
+  game.buildings.forEach((a,n)=>{if(a.hp)spawn(a,arena.buildings[n])})
+  for(const a of live)if(!a.structure)spawn(a)
+ }
  function reset(game,arena,index,player){
   for(const a of members.keys())remove(a)
   $('labels').replaceChildren()
@@ -262,5 +270,5 @@ export function squadView(scene,models,camera,fire){
    if(v.hp.textContent!==text)v.hp.textContent=text
   }
  }
- return {draw,reset,spawn,remove}
+ return {draw,reset,reconcile,spawn,remove}
 }
