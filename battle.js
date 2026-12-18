@@ -8,8 +8,8 @@ const cardStats=()=>({dealt:0,buildings:0,healing:0,kills:0,plays:0,casts:0})
 const sideState=deck=>({
  deck:deck.slice(),mana:6,lock:0,stats:roster.map(cardStats),spent:0,wasted:0
 })
-export const bodySize=i=>[19,21,23].includes(i)?.213:[2,13,20,22].includes(i)?.385:roster[i]?.stationary?.53:.306
-export const scaleOf=i=>[19,21,23].includes(i)?.52:[0,1,3,6].includes(i)?.94:[2,4,5,13,18,22,25,26].includes(i)?.85:.762
+export const bodySize=i=>i===30?.5:[19,21,23].includes(i)?.213:[2,13,20,22].includes(i)?.385:roster[i]?.stationary?.53:.306
+export const scaleOf=i=>i===30?1.13:[19,21,23].includes(i)?.52:[0,1,3,6].includes(i)?.94:[2,4,5,13,18,22,25,26].includes(i)?.85:.762
 export function randomStream(seed){
  let s=seed>>>0
  return ()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}
@@ -36,7 +36,7 @@ function grantShield(a,n){
  a.barrier=min(650,a.barrier+n)
 }
 function charge(a,n){
- if(a.hp&&a.ultimate)a.q=clamp(a.q+n*a.charge*(a.i===6?.55:a.i===0?.85:1),0,100)
+ if(a.hp&&a.ultimate)a.q=clamp(a.q+n*.5*a.charge*(a.i===6?.55:a.i===0?.85:1),0,100)
 }
 function nearest(a,candidates,filter){
  let found,best=Infinity
@@ -216,6 +216,17 @@ export class Battle{
    for(const t of this.foes(a))if(dist2(t,p)<=r*r){this.damage(a,t,dmg,true);extra(t)}
   }
   switch(i){
+   case 30:{
+    const victims=enemies.filter(t=>!t.structure&&!t.stationary&&!t.flying&&dist2(a,t)<=3.6**2)
+    for(const t of victims){
+     this.emit('undertow',a,t)
+     bump(t,x,z,-max(0,distance(a,t)-a.body-t.body-.12))
+     interrupt(t,1.1)
+     this.damage(a,t,360,true)
+    }
+    this.heal(a,a,min(640,victims.length*160))
+    break
+   }
    case 0:
     for(const d of line)if((d.x-x)*side>=-.15)this.after(.36+abs(d.x-x)*.028,()=>{
      if(!d.hp)return
@@ -418,7 +429,7 @@ export class Battle{
    this.clock=max(0,(this.overtime?240:180)-this.elapsed/hz)
    if(rate!==this.energyRate())this.emit('double')
    for(const team of [this.teams[1],this.teams[-1]]){
-    team.mana+=rate*dt;team.wasted+=max(0,team.mana-10)
+    team.mana+=rate*dt*(team.income??1);team.wasted+=max(0,team.mana-10)
     team.mana=min(10,team.mana);team.lock=max(0,team.lock-dt)
    }
    if(this.events.length){

@@ -32,12 +32,13 @@ export const roster=[
  {name:'Игнис',flying:true,splash:1.13,job:'Огненный дракон',skill:'Метеоритный дождь',info:'Летает, бьёт по площади. Четыре метеорита падают вокруг ближайшей цели. Каждый наносит 130 урона в радиусе 2,1 м.',hp:938,dmg:114,range:2.81,speed:1.13,rate:1.2,cost:4,tone:0xff701d},
  {name:'Рафик',job:'Хранитель песков',skill:'Песчаная буря',info:'Буря наносит врагам на линии 300 урона. На 3 с их скорость движения и частота атак падают вдвое.',hp:1160,dmg:126,range:2.46,speed:.96,rate:1.14,cost:4,tone:0xffca50},
  {name:'Роман',job:'Хранитель времени',skill:'Стоп-кадр',info:'На 3 секунды время замирает. Только Роман движется и бьёт с уроном ×1,35. Ульта заряжается вдвое медленнее.',hp:1530,dmg:165,range:1.55,speed:1.22,rate:.94,cost:5,tone:0xffd566,hair:0x181624,robe:0x171925,eye:0x98652e,playerOnly:true},
- ...additions
+ ...additions,
+ {name:'Артес',job:'Гигант прилива',skill:'Чёрный водоворот',info:'Стягивает наземных бойцов в радиусе 3,6 м, оглушает на 1,1 с и наносит 360 урона. Лечится на 160 за цель, максимум 640. На здания и воздух не действует.',hp:3200,dmg:360,range:1.52,speed:.61,rate:1.72,cost:7,tone:0x19edce}
 ]
 
 // Only heroes can build an ultimate. Squads, siege payloads and totems
 // have an innate action instead. Ground melee cannot hit airborne opponents.
-export const canCast=i=>i<15||i===18||i===20||i===24
+export const canCast=i=>i<15||i===18||i===20||i===24||i===30
 export const canHitAir=i=>[1,3,4,5,9,10,18,21,23,24,25].includes(i)
 export const targetLabel=i=>{
  const c=roster[i]

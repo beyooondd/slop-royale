@@ -1,7 +1,7 @@
 // One immutable deck and one append-only command stream per player and round.
 // Coordinates are hundredths of a world unit. Positive uid means 'cast this unit'.
 import {rank} from './loot.js'
-export const protocol=5
+export const protocol=6
 export const maxTicks=18000
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
 const validDeck=d=>Array.isArray(d)&&d.length===8&&new Set(d).size===8&&d.every(i=>integer(i,0,rank.length-1))

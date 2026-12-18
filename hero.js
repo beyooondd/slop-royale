@@ -373,7 +373,9 @@ function limb(b,i,s,h,arms,legs){
  }
  batch(a);batch(el)
 }
+import {artes} from './artes.js'
 export function hero(i){
+ if(i===30)return artes()
  if(i===11)return wolf()
  if(i===13)return capybara()
  if(i===14)return goose()

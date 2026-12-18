@@ -55,7 +55,7 @@ function portraits(){
  if(i===11){y=1.61;w=.672}
  if(i===13){y=1.04;w=.734;h.rotation.y=-.36}
  if(i===14){y=1.52;w=.609}
- if(i>=19){y=[1.45,1.45,1.35,.91,.86,1.37,1.35,.64,.94,.96,1.03][i-19];w=[.59,.61,.532,.733,.741,.562,.77,.75,.83,.72,1.08][i-19]}
+ if(i>=19){y=[1.45,1.45,1.35,.91,.86,1.37,1.35,.64,.94,.96,1.03,1.58][i-19];w=[.59,.61,.532,.733,.741,.562,.77,.75,.83,.72,1.08,.64][i-19]}
  studio.background=C(roster[i].tone).multiplyScalar(.319)
  const aura=glow(studio,roster[i].tone,0,y,-.6,w*3.24,.89)
  Object.assign(photocam,{left:-w,right:w,top:w,bottom:-w});photocam.updateProjectionMatrix();photocam.position.set(0,y+.34,6);photocam.lookAt(0,y,0)
@@ -440,13 +440,14 @@ function init(){
  if(!roundNo)firstMap=mapIndex
  training||=!duel&&practiceMode.active
  const seed=duel?(parseInt(duel.id.slice(-8),16)+roundNo*719)>>>0:Math.floor(Math.random()*4294967296)
- const aiDeck=decks[mode===modes.death&&roundNo===2?9:(mapIndex*2+roundNo+Object.values(modes).indexOf(mode))%9]
+ const aiDeck=mode===modes.impossible?decks[10+roundNo%2]:decks[mode===modes.death&&roundNo===2?9:(mapIndex*2+roundNo+Object.values(modes).indexOf(mode))%9]
  if(!duel)rival=draftDeck?.other||aiDeck.ids
  const specs=roster.map((_,i)=>bank.values(i))
  game=new Battle({left:sideMe===1?lineup:rival,right:sideMe===1?rival:lineup,seed,
   values:(s,i)=>!duel&&!draftDeck&&s===1?specs[i]:roster[i],
   rush:!duel&&format==='rush',emit:onBattle})
  if(!duel)game.practice=practiceMode.settings
+ if(!duel&&mode===modes.impossible)game.teams[-1].income=1.3
  botThink=duel?null:createBot(-1,mode,seed^0xdeca)
  dial.hide();input.clear();raids.reset();shadowTick=0;effects.clean(sideMe);viewpoint.reset()
  ending=null;close();pending.clear()
@@ -454,7 +455,7 @@ function init(){
  squad.reset(game,current,mapIndex,sideMe)
  for(const button of $('difficulty').querySelectorAll('button'))button.setAttribute('aria-pressed',mode===modes[button.dataset.mode])
  $('level').textContent=duel?'1 × 1':mode.name
- $('level').className=mode===modes.easy||duel?'easy':mode===modes.medium?'medium':mode===modes.death?'death':'demon'
+ $('level').className=mode===modes.easy||duel?'easy':mode===modes.medium?'medium':mode===modes.impossible?'impossible':mode===modes.death?'death':'demon'
  renderHand()
  $('left').querySelector('i').style.backgroundImage=pictures[lineup[0]]
  $('right').querySelector('i').style.backgroundImage=pictures[rival[0]]
