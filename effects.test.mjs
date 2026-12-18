@@ -37,14 +37,14 @@ test('all four horror stings and the score have finite samples and headroom',()=
 })
 
 test('podium can deploy, charge and interrupt troops in the target area',()=>{
- const game=new Battle({left:[30,1,2,3,4,5,6,7],right:[1,2,3,4,5,6,7,8]})
- assert(game.play(1,30,-2.5,-2.6))
+ const game=new Battle({left:[31,1,2,3,4,5,6,7],right:[1,2,3,4,5,6,7,8]})
+ assert(game.play(1,31,-2.5,-2.6))
  const p=game.all.at(-1)
  assert.equal(game.teams[1].mana,2)
  const enemy=game.spawn(-1,11,{x:1.9,z:-2.6})
  const other=game.spawn(-1,11,{x:2.3,z:1.87})
  p.deploy=0;p.q=100
- assert(game.play(1,30,0,0,p.uid))
+ assert(game.play(1,31,0,0,p.uid))
  assert.equal(enemy.hp,enemy.maxhp-220)
  assert.equal(enemy.stun,1)
  assert.equal(other.stun,0)

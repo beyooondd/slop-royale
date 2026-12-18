@@ -148,6 +148,17 @@ export function battleEffects(scene,camera,note){
  function ultimate(a){
   rumble=.084
   blast(a.x,a.z,a.tone,1.55)
+  if(a.i===30){
+   const {x,z}=a
+   note(155,.65,.1,32,'triangle');rumble=.16
+   for(let j=0;j<6;j++){
+    const ring=new T.Mesh(new T.TorusGeometry(1,.018,6,32,1.48),mat(j%2?0xa9fff4:0x19edce))
+    add(ring,.66,t=>{
+     ring.position.set(x,.12+t*.86,z);ring.rotation.set(-PI/2,0,j*PI/3+6*t)
+     ring.scale.setScalar(3.6-3.23*t);ring.material.opacity=1-t*t
+    })
+   }
+  }
   if(a.i===0){
    const dest=a.side*9
    for(let j=0;j<14;j++){
@@ -188,7 +199,7 @@ export function battleEffects(scene,camera,note){
    case 'attack':
     if(b.travel)shot(a,b.target,b.travel)
     else if(!a.stationary&&a.i!==24)slash(a)
-    if(a.i===30)note(326,.145,.022,164,'triangle')
+    if(a.i===31)note(326,.145,.022,164,'triangle')
     break
    case 'death':
     blast(a.x,a.z,real(a.side),a.structure?2:a.count?.48:.81)
@@ -197,6 +208,7 @@ export function battleEffects(scene,camera,note){
     break
    case 'steal':if(b>.5)label(a,'+'+Math.round(b)+' ⚡','charge');break
    case 'heal':label(a,'+'+Math.ceil(b),'heal');halo(a.x,1,a.z,0x78ff98,1.57,.37);break
+   case 'undertow':arc(a,b,0x71fff2,.45,false);break
    case 'beam':arc(a,b,0xff4030,.34,false);break
    case 'arc':arc(a,b,0xfff975);break
    case 'dash':arc(a,b,0x8bc9ff,.32,false);break

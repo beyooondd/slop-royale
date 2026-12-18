@@ -20,7 +20,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   root.replaceChildren()
  }
  function show(i){
-  bank.reload();filter=0;page=Math.floor((i??bank.deck[0])/10)
+  bank.reload();filter=0;page=i==null||i===30?0:Math.floor((i+1)/10)
   $('home').hidden=true
   root.hidden=false
   root.innerHTML=`
@@ -55,13 +55,13 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   zone.onpointermove=e=>{if(pointer!=null){angle+=(x(e)-pointer)*.016;pointer=x(e)}}
   zone.onlostpointercapture=()=>pointer=null
   zone.onclick=()=>attack=1
-  choose(i??bank.deck[0],i!=null&&!bank.deck.includes(i))
+  choose(i??30,i!=null&&!bank.deck.includes(i))
  }
  function choose(i,place=true){
   selected=i;placing=place&&bank.values(i).owned
   model?.removeFromParent()
-  model=clones[i]??=(i===30?displayBust():opponent(models[i]));studio.add(model)
-  angle=i===30?0:.34;attack=0
+  model=clones[i]??=(i===31?displayBust():opponent(models[i]));studio.add(model)
+  angle=i===31?0:.34;attack=0
   studio.background=new Color(0x102357)
   halo.material.color.set(bank.values(i).tone)
   paint()
@@ -103,7 +103,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
    button.onclick=()=>{if(bank.switchDeck(n))choose(bank.deck[0],false)}
    $('deckTabs').append(button)
   }
-  const ids=models.map((_,i)=>i).filter(i=>{
+  const ids=[30,...models.map((_,i)=>i).filter(i=>i!==30)].filter(i=>{
    const c=bank.values(i)
    return [true,!c.radius&&!c.stationary,!!c.radius,!!c.stationary,c.owned][filter]
   })
@@ -155,7 +155,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
    cam.position.set(0,1.26,6);cam.lookAt(0,.32,0);cam.updateProjectionMatrix()
   }
   attack=Math.max(0,attack-dt*1.25)
-  if(selected===30){
+  if(selected===31){
    cam.position.set(-6*Math.sin(angle),1.26,6*Math.cos(angle));cam.lookAt(0,.32,0)
   }else{
    cam.position.set(0,1.26,6);cam.lookAt(0,.32,0)

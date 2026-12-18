@@ -98,3 +98,6 @@
 #audioRack label{display:grid;grid-template-columns:12cqh 1fr 7cqh;align-items:center;text-align:left;gap:1.3cqh}
 #audioRack input{width:100%;accent-color:#66d9ff;cursor:pointer}
 #audioRack output{text-align:right;color:#ffdc73}
+#difficulty [data-mode=impossible]{--shine:#ffe45c;--high:#ee5716;--base:#770923;width:min(17cqw,25cqh);font-size:min(1.7cqw,2.52cqh);color:#ffdc69}
+#difficulty [data-mode=impossible][aria-pressed=true]{color:white;box-shadow:0 0 1.6cqh #ff681c,inset 0 .36cqh #ffdc72}
+#level.impossible{color:#ffca51;font-size:min(1.4cqw,2.1cqh)}

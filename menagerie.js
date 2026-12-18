@@ -264,7 +264,7 @@ function podium(){
  return p
 }
 export function menagerie(i){
- const unit=[()=>cat(false),()=>cat(true),()=>bird(false),hamster,dumpling,()=>bird(true),relay,()=>crate(false),()=>dance(true),()=>dance(false),()=>crate(true),podium][i-19]()
+ const unit=[()=>cat(false),()=>cat(true),()=>bird(false),hamster,dumpling,()=>bird(true),relay,()=>crate(false),()=>dance(true),()=>dance(false),()=>crate(true),null,podium][i-19]()
  unit.userData.pose(0,0,0,0)
  return unit
 }

@@ -1,13 +1,14 @@
 import {roster,canHitAir} from './tactics.js'
 import {randomStream,hz} from './battle.js'
 import {lanes,laneOf,clamp,dist2} from './board.js'
-// Difficulty changes reaction time, reserves and prediction. Both sides have
+// Difficulty changes reaction time, reserves and prediction. Except for Impossible income, both sides have
 // the same income, tower damage, unit stats and deployment rules at level 1.
 export const modes={
  easy:{name:'Изи',reaction:2.25,noise:5.5,reserve:0,skill:0},
  medium:{name:'Средний',reaction:1.1,noise:2.2,reserve:1,skill:1},
  demon:{name:'Демон',reaction:.63,noise:1.28,reserve:2,skill:2},
- death:{name:'Смерть',reaction:.38,noise:.71,reserve:2,skill:3}
+ death:{name:'Смерть',reaction:.38,noise:.71,reserve:2,skill:3},
+ impossible:{name:'Impossible',reaction:.16,noise:.15,reserve:2,skill:4}
 }
 export const decks=[
  {name:'Стая',ids:[11,19,3,15,7,21,16,10]},
@@ -19,10 +20,12 @@ export const decks=[
  {name:'Кошкин дом',ids:[26,21,3,29,11,15,20,10]},
  {name:'Вихрь',ids:[20,4,1,27,14,22,24,23]},
  {name:'Час пик',ids:[6,14,24,18,29,11,17,1]},
- {name:'Разлом',ids:[0,3,12,19,10,15,21,25]}
+ {name:'Разлом',ids:[0,3,12,19,10,15,21,25]},
+ {name:'Чёрный прилив',ids:[30,24,21,15,10,19,16,12]},
+ {name:'Бездна',ids:[30,3,11,23,25,27,6,19]}
 ]
 export function draftPairs(rand=Math.random){
- const pool=[[11,13,2,7,20],[3,24,5,1,9,30],[12,22,29],[15,16,27,17],[18,25,26],[8,6,10],[4,21],[14,19,23,28]]
+ const pool=[[11,13,2,7,20,30],[3,24,5,1,9,31],[12,22,29],[15,16,27,17],[18,25,26],[8,6,10],[4,21],[14,19,23,28]]
  return pool.map(group=>{
   const a=group.splice(Math.floor(rand()*group.length),1)[0]
   return [a,group[Math.floor(rand()*group.length)]]
@@ -32,6 +35,7 @@ function skillScore(a,foes,team){
  const near=r=>foes.filter(t=>dist2(t,a)<r*r).length
  const hurt=a.hp/a.maxhp
  switch(a.i){
+  case 30:return foes.filter(t=>!t.structure&&!t.stationary&&!t.flying&&dist2(t,a)<=3.6**2).length*2
   case 0:return foes.filter(t=>(t.big||laneOf(t.z)===a.l)&&(t.x-a.x)*a.side>=0).length*1.3
   case 2:case 13:return near(2.4)+(hurt<.54?2:0)
   case 3:case 10:return team.filter(t=>dist2(t,a)<9&&t.maxhp-t.hp>160).length*2+(a.i===3?near(3.8):0)
@@ -62,6 +66,7 @@ export function decide(game,side,mode,rand){
   return {l,z,push,allies,tower,front,threat,support,tank}
  })
  const urgent=lines.some(a=>a.front<1.07&&a.threat>a.support)
+ if(mode.skill===4&&!urgent&&game.hand(side).includes(30)&&mana<roster[30].cost&&!friends.some(t=>t.i===30))return null
  const pushing=lines.some(a=>a.tank&&a.allies.some(t=>t.side*t.x> -4))
  if(!urgent&&!pushing&&mana<(mode.skill?6.6:5.8))return null
  // Save for an affordable front line instead of cycling every cheap spell
@@ -114,6 +119,12 @@ export function decide(game,side,mode,rand){
    if(push.some(t=>t.hp>=1200)&&[25,19,21].includes(i))value+=1.5
    if(i===10&&!allies.length)value-=1.3
    if(i===23&&!push.length&&!tank)value-=1.45
+   if(mode.skill===4){
+    if(i===30&&!tank&&!push.some(t=>t.flying))value+=3
+    if(tank&&back)value+=1.8
+    if(!danger&&a.tower.hp&&a.tower.hp<1100)value+=1.8
+    if(!tank&&back&&danger)value-=1
+   }
    if(i===0||i===6)value+=1.2
    if(card.cost>=4&&mana>6&&!danger)value+=1.3
    if(mana-card.cost<mode.reserve&&!danger&&mana<7&&!tank)value-=2.9
@@ -148,7 +159,7 @@ export function createBot(side,mode,seed){
    }
    if(unit&&(!mode.skill?rand()<.52:true)){game.play(side,unit.i,0,0,unit.uid);if(game.stop)return}
   }
-  if(game.tick-last<.56*hz)return
+  if(game.tick-last<(mode.skill===4?.28:.56)*hz)return
   if(!mode.skill&&game.all.filter(a=>a.side===side&&a.hp&&!a.structure).length>4)return
   const action=decide(game,side,mode,rand)
   if(action&&game.play(side,action.i,action.x,action.z))last=game.tick
