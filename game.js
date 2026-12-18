@@ -1,3 +1,7 @@
+import {mix} from './sound.js'
+import {screamBuffer} from './scare-audio.js'
+import {pranks} from './pranks.js'
+import portraitP from './art/mister-p.jpg'
 import {Battle,hz,keepHP} from './battle.js'
 import {makeCamera,targeting,squadView} from './field.js'
 import {battleEffects} from './fx.js'
@@ -23,24 +27,56 @@ const $=id=>document.getElementById(id),view=$('view'),modal=$('modal'),hud=$('h
 const svg=path=>'<svg viewBox="0 0 24 24"><path d="'+path+'"/></svg>',keep=svg('M4 3h4v4h2V3h4v4h2V3h4v7l-2 2 1 7h2v3H3v-3h2l1-7-2-2zm7 12v5h2v-5z')
 $('pause').innerHTML=svg('M5 4h5v16H5zm9 0h5v16h-5z')
 $('gallery').innerHTML=svg('M12 2a5 5 0 1 0 0 10 5 5 0 1 0 0-10M3 22v-3q1-5 9-5t9 5v3z')
-let ac,muted=false
-const soundIcon=()=>$('sound').innerHTML=svg('M2 9h4l6-5v16l-6-5H2z'+(muted?'M15 8l3 3 3-3 1 1-3 3 3 3-1 1-3-3-3 3-1-1 3-3-3-3z':'M15 7q6 5 0 10v-3q2-2 0-4zm2-4q12 9 0 18l-1-2q10-7 0-14z'))
+const settings={music:26,effects:76,muted:false}
+try{
+ const saved=JSON.parse(localStorage.getItem('slop.audio'))
+ for(const k of ['music','effects'])if(Number.isFinite(saved?.[k]))settings[k]=clamp(saved[k],0,100)
+ settings.muted=saved?.muted===true
+}catch{}
+let ac,mixer,voice,quietUntil=0
+function saveMix(){
+ try{localStorage.setItem('slop.audio',JSON.stringify(settings))}catch{}
+ mixer?.levels()
+}
+const screams=[]
+function hush(){
+ mixer?.hush()
+ quietUntil=performance.now()+520
+}
+function scream(kind){
+ if(!mixer||settings.muted)return
+ voice?.stop()
+ voice=ac.createBufferSource()
+ voice.buffer=screams[kind]??=screamBuffer(ac,kind)
+ voice.connect(mixer.sting)
+ voice.start()
+}
+const soundIcon=()=>$('sound').innerHTML=svg('M2 9h4l6-5v16l-6-5H2z'+(settings.muted?'M15 8l3 3 3-3 1 1-3 3 3 3-1 1-3-3-3 3-1-1 3-3-3-3z':'M15 7q6 5 0 10v-3q2-2 0-4zm2-4q12 9 0 18l-1-2q10-7 0-14z'))
 soundIcon()
 function note(f,d=.23,amp=.04,end=f,type='sine',delay=0){
- if(!ac||muted)return
+ if(!mixer||settings.muted||performance.now()<quietUntil)return
  let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.03)
 }
-document.addEventListener('pointerdown',()=>{if(!ac)ac=new AudioContext();if(ac.state==='suspended')ac.resume()},{capture:true})
-$('sound').onclick=()=>{muted=!muted;soundIcon();note(740)}
+function unlockAudio(){
+ if(!ac){
+  ac=new AudioContext()
+  mixer=mix(ac,settings)
+  document.addEventListener('visibilitychange',mixer.levels)
+ }
+ if(ac.state==='suspended')ac.resume()
+}
+document.addEventListener('pointerdown',unlockAudio,{capture:true})
+document.addEventListener('keydown',unlockAudio,{capture:true,once:true})
+$('sound').onclick=()=>{settings.muted=!settings.muted;if(settings.muted)voice?.stop();saveMix();soundIcon();note(740)}
 const mobile=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<540
 let r
 try{r=new T.WebGLRenderer({canvas:view,alpha:true,antialias:!mobile,powerPreference:'high-performance'})}catch(e){$('loading').textContent='Для игры нужен браузер с WebGL 2';throw e}
 const scene=new T.Scene(),studio=new T.Scene(),viewpoint=makeCamera(),cam=viewpoint.camera,photocam=new T.OrthographicCamera(-1,1,1,-1,.1,50)
 lights(scene,r)
+r.shadowMap.autoUpdate=false
 if(mobile){
  const light=scene.children.find(o=>o.isDirectionalLight&&o.castShadow)
  light.shadow.mapSize.set(1024,1024)
- r.shadowMap.autoUpdate=false
 }
 studio.environment=scene.environment;studio.environmentIntensity=.46
 for(let o of scene.children)if(o.isLight){let l=o.clone();l.castShadow=false;studio.add(l)}
@@ -49,6 +85,7 @@ const models=roster.map((_,i)=>indexed(occlude(hero(i)))),pictures=[]
 function portraits(){
  r.setSize(300,300,false)
  for(let [i,h] of models.entries()){
+ if(i===30){pictures.push('url('+portraitP+')');continue}
  studio.add(h);h.rotation.y=i%2?-.386:.45
  let y=[1.591,1.591,1.545,1.591,1.429,1.506,1.61][i],w=[.249,.249,.429,.249,.432,.327,.271][i]
  if(i>=7){y=i===18?1.02:roster[i].radius?1:i===10?1.34:1.48;w=i===18?.86:roster[i].radius?.65:i===10?.625:.535}
@@ -113,7 +150,9 @@ function resetSeries(){
  points=[0,0];roundNo=0;loot=null;openedAt=-1;training=false
 }
 function hint(msg='',duration=2){$('hint').textContent=msg;hintEnd=tm+duration}
+const jokes=pranks({channel:()=>duel,active:()=>active()&&gallery<0,hint,note,hush,scream,silence:()=>voice?.stop()})
 function menu(message=''){
+ jokes.reset()
  album.hide();bank.reload();album.notify()
  if(duel){duel.close(!message&&(!done||Math.max(...points)<3));duel=null}
  sideMe=1;mode=bot;waiting=false;resetSeries();draftDeck=null
@@ -215,7 +254,7 @@ function prepareDuel(){
   mapIndex=(firstMap+roundNo)%titles.length
   init();playing=true;refresh(0)
   hint('Раунд '+(roundNo+1)+'  •  '+titles[mapIndex])
- },msg=>menu(msg),points)
+ },msg=>menu(msg),points,jokes)
 }
 function nextRound(){
  if(waiting)return
@@ -256,6 +295,7 @@ let soloWins=0
 try{soloWins=Number(localStorage.getItem('slop.solo'))%3||0}catch{}
 function finishRound(dif,description,welcome=false){
  if(done)return
+ jokes.reset()
  dial.hide();raids.clear();input.clear();done=true;playing=false
  duel?.finish()
  const win=dif>0
@@ -359,9 +399,21 @@ const album=collection({bank,pictures,models,studio,cam:photocam.clone(),halo,ba
 }})
 $('albumBtn').onclick=()=>album.show()
 
+let resolution=1,sampleTime=0,sampleFrames=0,fastWindows=0
+// Only change the drawing buffer after sustained load. DOM controls stay native.
+function tuneResolution(dt){
+ if(dt<=0||document.hidden)return
+ sampleTime+=dt;sampleFrames++
+ if(sampleTime<1.5)return
+ const fps=sampleFrames/sampleTime
+ sampleTime=sampleFrames=0
+ fastWindows=fps>56?fastWindows+1:0
+ const next=fps<44?max(.65,resolution-.125):fastWindows>=4?min(1,resolution+.125):resolution
+ if(next!==resolution){resolution=next;fastWindows=0;resize()}
+}
 function resize(){
  let w=$('stage').clientWidth,h=$('stage').clientHeight
- r.setPixelRatio(min(devicePixelRatio,mobile?1.5:1.55,(mobile?1300:2100)/w));r.setSize(w,h,false)
+ r.setPixelRatio(min(devicePixelRatio,mobile?1.5:1.55,(mobile?1300:2100)/w)*resolution);r.setSize(w,h,false)
  let aspect=w/h;Object.assign(photocam,{left:-1.38*aspect*.59,right:1.38*aspect*1.41,top:1.38,bottom:-1.38});photocam.updateProjectionMatrix()
 }
 resize();window.addEventListener('resize',resize)
@@ -420,6 +472,7 @@ function renderHand(replaced=-1){
 }
 function onBattle(type,a,b){
  if(duel?.recovering)return
+ mixer?.event(type,a,b,sideMe)
  if(type==='spawn'){squad.spawn(a);return}
  if(type==='play'){
   if(a.side===sideMe){renderHand(a.i);note(392,.22,.058,784)}
@@ -437,6 +490,7 @@ function onBattle(type,a,b){
  effects.event(type,a,b)
 }
 function init(){
+ jokes.reset()
  if(!roundNo)firstMap=mapIndex
  training||=!duel&&practiceMode.active
  const seed=duel?(parseInt(duel.id.slice(-8),16)+roundNo*719)>>>0:Math.floor(Math.random()*4294967296)
@@ -448,7 +502,7 @@ function init(){
   rush:!duel&&format==='rush',emit:onBattle})
  if(!duel)game.practice=practiceMode.settings
  botThink=duel?null:createBot(-1,mode,seed^0xdeca)
- dial.hide();input.clear();raids.reset();shadowTick=0;effects.clean(sideMe);viewpoint.reset()
+ dial.hide();input.clear();raids.reset();lastShadow=-1;effects.clean(sideMe);viewpoint.reset()
  ending=null;close();pending.clear()
  enterMap(mapIndex);hint('');spin=null;accum=0
  squad.reset(game,current,mapIndex,sideMe)
@@ -479,7 +533,9 @@ function step(){
 }
 function order(side,i,x,z,uid){
  if(side===sideMe)pending.delete(uid?-uid:i)
- if(!game.play(side,i,x,z,uid)&&side===sideMe)hint('Ход отменён · положение изменилось')
+ const played=game.play(side,i,x,z,uid)
+ if(!played&&side===sideMe)hint('Ход отменён · положение изменилось')
+ if(played&&side===sideMe&&!uid&&!duel?.recovering)jokes.placed()
 }
 function issue(i,x,z,uid=0){
  const check=game.check(sideMe,i,x,z,uid)
@@ -566,8 +622,10 @@ function refresh(dt){
   bigButton.title=hero?hero.name+' — '+hero.skill+' (Q)':'Сначала призовите героя с ультой'
  }
  bigButton.style.setProperty('--q',amount+'%')
- bigButton.className=!hero?'empty':ready?'charged':''
- bigButton.querySelector('span').textContent=ready?'':lock?Math.ceil(lock)+'с':amount+'%'
+ const state=!hero?'empty':ready?'charged':''
+ if(bigButton.className!==state)bigButton.className=state
+ const label=bigButton.querySelector('span'),caption=ready?'':lock?Math.ceil(lock)+'с':amount+'%'
+ if(label.textContent!==caption)label.textContent=caption
  const phase=game.overtime?'ОТ ×3':game.energyRate()>.6?'×2':''
  if($('timer').dataset.phase!==phase)$('timer').dataset.phase=phase
  const ct=Math.ceil(game.clock),display=Math.floor(ct/60)+':'+String(ct%60).padStart(2,'0')
@@ -579,7 +637,8 @@ function refresh(dt){
  }
  const energy=myTeam().mana
  $('mana').firstChild.style.width=energy*10+'%'
- $('mana').lastChild.textContent=Math.floor(energy+1e-6)
+ const manaLabel=$('mana').lastChild,units=String(Math.floor(energy+1e-6))
+ if(manaLabel.textContent!==units)manaLabel.textContent=units
  for(const i of game.hand(sideMe)){
   cards[i].classList.toggle('low',roster[i].cost>energy+1e-6)
   cards[i].classList.toggle('pending',pending.has(i))
@@ -590,11 +649,25 @@ function refresh(dt){
 }
 
 function dialog(title,txt){
+ jokes.reset()
  close();input.clear();modal.hidden=false
  const pause=title==='Пауза'
  modal.innerHTML='<div class="panel"><h1>'+title+'</h1><p>'+txt+'</p><button class="action">Продолжить</button><button class="minor" id="restart">В меню</button></div>'
  modal.querySelector('button').onclick=close
  $('restart').onclick=()=>menu()
+ if(pause||duel){
+  const rack=document.createElement('div')
+  rack.id='audioRack'
+  for(const [k,name] of [['music','Музыка'],['effects','Эффекты']]){
+   const row=document.createElement('label')
+   row.innerHTML=name+'<input type="range" min="0" max="100" value="'+settings[k]+'"><output>'+settings[k]+'%</output>'
+   row.querySelector('input').oninput=e=>{
+    settings[k]=Number(e.target.value);row.lastChild.textContent=settings[k]+'%';saveMix()
+   }
+   rack.append(row)
+  }
+  modal.querySelector('.action').before(rack)
+ }
  if(pause){
  const toggle=document.createElement('button')
  toggle.id='toggleStats';toggle.textContent=$('metrics').hidden?'Показать счётчики · F3':'Скрыть счётчики · F3'
@@ -616,14 +689,18 @@ $('gallery').onclick=()=>{if(!game.stop&&!duel)galleryView(lineup[0])}
 $('logo').onclick=()=>{playing=true;hint('');note(622,.27,.046,986)}
 $('pause').onclick=()=>dialog(duel?'Дуэль':'Пауза',duel?'В сетевом бою время не останавливается. При выходе дуэль завершится.':titles[mapIndex]+' · '+mode.name)
 $('help').onclick=()=>dialog('Как играть','Перетащи карту или нажми 1–4 и укажи место. Зелёная сетка — доступная земля. Отпусти карту вне поля для отмены. После четырёх ходов можно поставить второго такого же героя.<br><br>Котов можно разделить по мостам. Голуби летят над рекой. Вор и Хомяк идут к постройкам. Молния над бойцом или Q — ульта. Между ультами 3,4 с.<br><br>Разрушь боковую башню, чтобы открыть высадку за мостом. Снос главной даёт победу. Последняя минута ×2 энергии. При равенстве башен ещё минута ×3 до первой потери, затем сравнение слабейших башен.')
-let last=0,lastRead=-1,shadowTick=0
+let last=0,lastRead=-1,lastShadow=-1
 function flipStats(){$('metrics').hidden=!$('metrics').hidden;lastRead=-1}
 window.addEventListener('keydown',e=>{if(e.key==='F3'&&!e.repeat){e.preventDefault();flipStats()}})
 // The default Three.js reset occurs AFTER the shadow pass. Reset explicitly
 // before rendering so both shadow and colour submissions are counted.
 r.info.autoReset=false
 function renderFrame(scene,camera){
- if(mobile&&camera===cam&&shadowTick++%3===0)r.shadowMap.needsUpdate=true
+ const shadowInterval=(mobile?1/20:1/30)/resolution
+ if(camera===cam&&tm-lastShadow>=shadowInterval-.001){
+  r.shadowMap.needsUpdate=true
+  lastShadow=tm
+ }
  r.info.reset();r.render(scene,camera)
  if(!$('metrics').hidden&&tm-lastRead>.32){
  lastRead=tm
@@ -657,7 +734,7 @@ function frame(now){
  if(ending){drawResult();requestAnimationFrame(frame);return}
  effects.draw(dt*(duel?1:practiceMode.settings.rate),game.stop)
  if(!game.stop)current.update(tm)
- refresh(dt);renderFrame(scene,cam)
+ tuneResolution(dt);refresh(dt);renderFrame(scene,cam)
  }
 
  requestAnimationFrame(frame)

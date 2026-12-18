@@ -22,7 +22,7 @@ export const decks=[
  {name:'Разлом',ids:[0,3,12,19,10,15,21,25]}
 ]
 export function draftPairs(rand=Math.random){
- const pool=[[11,13,2,7,20],[3,24,5,1,9],[12,22,29],[15,16,27,17],[18,25,26],[8,6,10],[4,21],[14,19,23,28]]
+ const pool=[[11,13,2,7,20],[3,24,5,1,9,30],[12,22,29],[15,16,27,17],[18,25,26],[8,6,10],[4,21],[14,19,23,28]]
  return pool.map(group=>{
   const a=group.splice(Math.floor(rand()*group.length),1)[0]
   return [a,group[Math.floor(rand()*group.length)]]

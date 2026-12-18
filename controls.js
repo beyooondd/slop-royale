@@ -1,7 +1,8 @@
 import {roster} from './tactics.js'
 export function relativePoint(e,stage){
  const b=stage.getBoundingClientRect()
- const x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height
+ let x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height
+ if(stage.classList.contains('flipped')){x=1-x;y=1-y}
  return matchMedia('(max-aspect-ratio:1)').matches?{x:y,y:1-x}:{x,y}
 }
 // Pointer capture stays on a stable ancestor even when a card rotates out of

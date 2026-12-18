@@ -230,8 +230,41 @@ function dance(vortex){
  p.userData.pose=(t,w,hit)=>{b.rotation.y=t*(vortex?3:1.28)+hit*TAU;b.position.y=1+.063*sin(t*3)}
  return p
 }
+function podium(){
+ const p=group(),base=group(p,0,.49),head=group(base,0,.96),wheels=[]
+ const navy=0x152557,cyan=0x55efff
+ box(base,navy,0,.24,0,.94,.93,.72,metal,.12)
+ box(base,0x553124,0,.67,0,1.16,.16,.86,stone,.04)
+ box(base,gold,0,.61,0,1.13,.04,.85,metal)
+ for(const s of sides){
+  const wheel=group(base,s*.46,-.2,0)
+  cyl(wheel,ink,0,0,0,.28,.28,.23,stone).rotation.z=PI/2
+  cyl(wheel,gold,s*.12,0,0,.145,.145,.03,metal).rotation.z=PI/2
+  box(wheel,navy,s*.14,0,0,.03,.18,.06)
+  wheels.push(batch(wheel))
+  rod(base,ink,[s*.47,.68,.29],[s*.31,1.04,.53],.027)
+  ball(base,0x282e39,s*.31,1.04,.53,.067,.065,.094,metal,10)
+  box(base,gold,s*.116,.2,.373,.071,.34,.036,metal)
+  cyl(head,gold,s*.53,0,0,.164,.164,.12,metal).rotation.z=PI/2
+  box(head,cyan,s*.184,.033,.344,.196,.062,.03,lit,.015).rotation.z=s*.18
+ }
+ box(base,gold,0,.36,.373,.30,.056,.036,metal)
+ box(head,ivory,0,0,0,1.04,.66,.62,metal,.12)
+ box(head,ink,0,0,.294,.933,.516,.087,stone,.057)
+ for(let k=-3;k<=3;k++)box(head,cyan,k*.044,-.107,.347,.025,.032+.016*(k*k%5),.02,lit)
+ rod(head,ink,[0,.29,0],[.184,.612,0],.027)
+ ball(head,red,.184,.612,0,.083,.083,.083,lit,10)
+ glow(head,red,.184,.612,0,.49,.76)
+ batch(base);batch(head)
+ p.userData.pose=(t,walk,hit,cast)=>{
+  base.position.y=.49+.025*sin(t*4)+.15*sin(cast*PI)
+  head.rotation.set(-.34*sin(hit*PI),sin(t*2)*.18+cast*TAU,.06*sin(t*3))
+  for(const wheel of wheels)wheel.rotation.x=t*walk*5
+ }
+ return p
+}
 export function menagerie(i){
- const unit=[()=>cat(false),()=>cat(true),()=>bird(false),hamster,dumpling,()=>bird(true),relay,()=>crate(false),()=>dance(true),()=>dance(false),()=>crate(true)][i-19]()
+ const unit=[()=>cat(false),()=>cat(true),()=>bird(false),hamster,dumpling,()=>bird(true),relay,()=>crate(false),()=>dance(true),()=>dance(false),()=>crate(true),podium][i-19]()
  unit.userData.pose(0,0,0,0)
  return unit
 }

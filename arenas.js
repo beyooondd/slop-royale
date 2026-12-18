@@ -1,3 +1,4 @@
+import {trimScenery} from './visibility.js'
 import {strait} from './strait.js'
 import * as T from 'three'
 import {PI,TAU,sin,cos,abs,max,min,pow,sqrt,R,pick,clamp,C,V,group,stone,metal,silk,skin,lit,mesh,ball,box,cyl,tor,rod,line,geo,shape,batch,glow,shade,canvas} from './mesh.js'
@@ -438,13 +439,14 @@ export function arena(scene,index){
  const move=fogOfSparks(root,lava)
  update=t=>{time.value=t;move(t)}
  }
+ trimScenery(root)
  flatten(root)
  const buildings=[]
  for(let side of [1,-1])for(let l=0;l<3;l++){
  let big=l===2,x=-side*(big?8.34:5.97),z=big?-.36:lanes[l]
  buildings.push(index?fortress(root,side,x,z,big,lava):tower(root,side,x,z,big))
  }
- for(let {a} of buildings)flatten(a.children[0])
+ for(let {a} of buildings){trimScenery(a.children[0]);flatten(a.children[0])}
  indexed(root)
  return {root,update,buildings}
 }

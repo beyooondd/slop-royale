@@ -188,12 +188,12 @@ export function battleEffects(scene,camera,note){
    case 'attack':
     if(b.travel)shot(a,b.target,b.travel)
     else if(!a.stationary&&a.i!==24)slash(a)
-    note(b.travel?496:160,.088,a.count?.009:.016,b.travel?215:54,'triangle')
+    if(a.i===30)note(326,.145,.022,164,'triangle')
     break
    case 'death':
     blast(a.x,a.z,real(a.side),a.structure?2:a.count?.48:.81)
     if(a.structure){sparks(a,0xaa906d,2.1,1,32,true);rumble=.18}
-    note(a.structure?92:113,.32,a.structure?.14:.044,34,'triangle')
+    if(a.structure)note(92,.45,.12,34,'triangle')
     break
    case 'steal':if(b>.5)label(a,'+'+Math.round(b)+' ⚡','charge');break
    case 'heal':label(a,'+'+Math.ceil(b),'heal');halo(a.x,1,a.z,0x78ff98,1.57,.37);break

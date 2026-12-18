@@ -3,6 +3,7 @@
 import {rank} from './loot.js'
 export const protocol=5
 export const maxTicks=18000
+export const prankCooldown=360
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
 const validDeck=d=>Array.isArray(d)&&d.length===8&&new Set(d).size===8&&d.every(i=>integer(i,0,rank.length-1))
 function validStream(through,actions,deck){
@@ -36,7 +37,12 @@ export async function roomRequest(cache,body){
   await put('host',{token,arena,deck})
   return ok({id,arena,side:1,deck})
  }
- const [host,guest,closed]=await Promise.all([get('host'),get('guest'),get('closed')])
+ const key=n=>'r'+round+':'+n
+ // Fetch both streams in the same cache round trip as the room metadata.
+ const sync=op==='sync'&&integer(round,0,30)
+ const [host,guest,closed,left,right]=await Promise.all([
+  get('host'),get('guest'),get('closed'),sync&&get(key(1)),sync&&get(key(-1))
+ ])
  if(!host)return fail(404,'Комната не найдена. Проверьте код и адрес игры.')
  if(closed)return fail(410,'Соперник покинул комнату')
  if(op==='join'&&!guest&&token!==host.token){
@@ -49,21 +55,38 @@ export async function roomRequest(cache,body){
  const picks=(side===1?host:guest).deck
  if(op==='leave'){await put('closed',true);return ok({ok:true})}
  if(!integer(round,0,30))return fail(400,'Неверный номер раунда')
- const key=n=>'r'+round+':'+n
  if(op==='resume'||op==='join'){
   return ok({id,arena:host.arena,side,deck:picks,own:await get(key(side))})
  }
  if(op!=='sync'||!validStream(through,actions,picks))return fail(400,'Проверьте версию игры и ходы')
- const [prev,other]=await Promise.all([get(key(side)),get(key(-side))])
- // Out-of-order responses and reloaded tabs cannot rewrite moves already simulated.
+ const prev=side===1?left:right,peer=side===1?right:left
+ const {offset=0,seen=0}=body
+ if(!integer(offset,0,480)||!integer(seen,0,480)||offset+actions.length>480)return fail(400,'Неверный номер хода')
+ const known=prev?.actions.length||0
+ if(offset>known)return ok({resend:true})
+ const other=peer&&seen?{...peer,actions:peer.actions.slice(seen)}:peer
+ // A retry after a lost response may overlap the already committed tail.
  if(prev){
-  if(prev.through>through)return ok({other,own:prev})
-  if(prev.actions.length>actions.length||
-     prev.actions.some((row,k)=>row.some((n,j)=>n!==actions[k][j]))||
-     actions[prev.actions.length]?.[0]<=prev.through)return fail(409,'Откройте матч только в одной вкладке')
+  if(prev.through>through)return ok({other,own:prev,delta:true})
+  const overlap=known-offset
+  if(overlap>actions.length||actions[overlap]?.[0]<=prev.through)return fail(409,'Откройте матч только в одной вкладке')
+  for(let k=0;k<overlap;k++){
+   if(prev.actions[offset+k].some((n,j)=>n!==actions[k][j]))return fail(409,'Откройте матч только в одной вкладке')
+  }
  }
- if(!prev||through>prev.through)await put(key(side),{through,actions,deck:picks},1800)
- return ok({other})
+ // Cosmetic events expire independently of the deterministic battle log.
+ const allow=body.allow===true
+ let prank=prev?.prank
+ if(allow&&peer?.allow&&integer(body.prank,0,8)&&(!prank||through-prank.tick>=prankCooldown)){
+  prank={tick:through,kind:body.prank}
+ }
+ if(!prev||through>prev.through||prev.allow!==allow||prev.prank!==prank){
+  let full=actions
+  if(offset)full=actions.length?prev.actions.slice(0,offset).concat(actions):prev.actions
+  const latency=integer(body.latency,0,500)?body.latency:0
+  await put(key(side),{through,actions:full,deck:picks,latency,allow,prank},1800)
+ }
+ return ok({other,delta:true})
 }
 export function memoryCache(){
  const data=new Map()

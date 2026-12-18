@@ -22,7 +22,8 @@ const additions=[
  {name:'Коробка',job:'Питомник',skill:'Котопровод',info:'Каждые 6 с выпускает двух котов. За 19 с успевает выпустить четыре пары. При разрушении выходит ещё один кот.',stationary:true,lifetime:19,hp:980,dmg:68,range:0,speed:0,rate:6,cost:4,tone:0xe49044},
  {name:'Воронка',job:'Заклинание',skill:'Пылесос',info:'Стягивает отряд врага в одну точку за 1,4 с. Наносит урон тремя волнами. Подготовьте удар по площади.',radius:2.66,dmg:49,cost:3,tone:0xb885ff},
  {name:'Дискач',job:'Заклинание',skill:'На басах',info:'Пять секунд музыка ускоряет бег и атаки союзников на 42%. Башни не танцуют. Сильнейшее ускорение заменяет остальные.',radius:2.42,dmg:0,cost:2,tone:0xff45c2},
- {name:'Посылка',job:'Десант ×3',skill:'Кот с доставкой',info:'Через 1,6 с ящик падает в выбранную точку, отбрасывает бойцов и выпускает трёх котов. Можно бросить за башню.',radius:1.26,dmg:94,cost:4,tone:0xff9343}
+ {name:'Посылка',job:'Десант ×3',skill:'Кот с доставкой',info:'Через 1,6 с ящик падает в выбранную точку, отбрасывает бойцов и выпускает трёх котов. Можно бросить за башню.',radius:1.26,dmg:94,cost:4,tone:0xff9343},
+ {name:'Мистер П',job:'Робот-трибуна',skill:'Срочное обращение',info:'Стреляет звуковыми волнами по земле и воздуху. Ульта наносит 220 урона в радиусе 2,6 м вокруг цели. Бойцы на 1 с замирают и слушают.',hp:1040,dmg:123,range:3.1,speed:.91,rate:1.23,cost:4,tone:0x58efff}
 ]
 export const roster=[
  {name:'Ван Лин',playerOnly:true,job:'Мечник',skill:'Небесный разлом',info:'Волна наносит 460 урона вперёд и оглушает на 0,65 с. Каждый третий удар ×1,6. При 30% здоровья один раз получает щит на 380.',hp:1990,dmg:215,range:1.39,speed:1.08,rate:1.04,cost:6,tone:0x5dcfff,hair:0x272339,robe:0x242f6a,eye:0xcd1026},
@@ -37,8 +38,8 @@ export const roster=[
 
 // Only heroes can build an ultimate. Squads, siege payloads and totems
 // have an innate action instead. Ground melee cannot hit airborne opponents.
-export const canCast=i=>i<15||i===18||i===20||i===24
-export const canHitAir=i=>[1,3,4,5,9,10,18,21,23,24,25].includes(i)
+export const canCast=i=>i<15||i===18||i===20||i===24||i===30
+export const canHitAir=i=>[1,3,4,5,9,10,18,21,23,24,25,30].includes(i)
 export const targetLabel=i=>{
  const c=roster[i]
  if(c.radius)return i===28?'Союзники':'По области'

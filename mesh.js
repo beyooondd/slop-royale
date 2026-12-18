@@ -1,3 +1,4 @@
+import {rememberSolid,rememberBatch} from './visibility.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -30,6 +31,7 @@ export function batch(p,shadow=true){
  if(!o.isMesh||!o.userData.tint)continue
  o.updateMatrix()
  let geo=o.geometry;let g=geo.index?geo.toNonIndexed():geo
+ rememberSolid(g,o)
  g.applyMatrix4(o.matrix)
  g.deleteAttribute('uv');if(!g.attributes.normal)g.computeVertexNormals()
  let a=g.attributes.position.count, cols=new Float32Array(a*3),t=o.userData.tint
@@ -39,7 +41,7 @@ export function batch(p,shadow=true){
  sets.get(o.material).push(g);p.remove(o)
  }
  for(let [m,s] of sets){
- const o=new T.Mesh(mergeGeometries(s),m);p.add(o);o.castShadow=shadow&&m!==lit;o.receiveShadow=true
+ const o=new T.Mesh(mergeGeometries(s),m);rememberBatch(o.geometry,s);p.add(o);o.castShadow=shadow&&m!==lit;o.receiveShadow=true
  }
  return p
 }

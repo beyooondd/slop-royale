@@ -94,3 +94,7 @@
 #home{background:linear-gradient(0deg,#06144760 0%,transparent 17%),linear-gradient(90deg,transparent 51%,#06165942 70%,#070d4930)}
 .modeChoice span{text-transform:none}
 .chooser>.minor{margin:auto}
+#audioRack{display:grid;gap:1.3cqh;margin:2cqh 0;font:2.24cqh R}
+#audioRack label{display:grid;grid-template-columns:12cqh 1fr 7cqh;align-items:center;text-align:left;gap:1.3cqh}
+#audioRack input{width:100%;accent-color:#66d9ff;cursor:pointer}
+#audioRack output{text-align:right;color:#ffdc73}

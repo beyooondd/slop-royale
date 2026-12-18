@@ -272,6 +272,9 @@ export class Battle{
    case 14:area(a,2,180,t=>bump(t,x,z,1.38));break
    case 18:a.overdrive=4;break
    case 20:area(a,2.27,365,t=>bump(t,x,z,1.1));break
+   case 30:
+    if(b)area(b,2.6,220,t=>{if(!t.structure&&!t.stationary)interrupt(t,1)})
+    break
    case 24:if(b&&dist2(a,b)<4.5**2)this.chain(a,b,210,5,.8);break
   }
  }

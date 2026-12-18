@@ -1,3 +1,4 @@
+import {displayBust} from './bust.js'
 import {rank,boxes,chances,rarity,maxLevel} from './loot.js'
 import {opponent} from './optimize.js'
 import {deckDrag,relativePoint} from './controls.js'
@@ -59,8 +60,8 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
  function choose(i,place=true){
   selected=i;placing=place&&bank.values(i).owned
   model?.removeFromParent()
-  model=clones[i]??=opponent(models[i]);studio.add(model)
-  angle=.34;attack=0
+  model=clones[i]??=(i===30?displayBust():opponent(models[i]));studio.add(model)
+  angle=i===30?0:.34;attack=0
   studio.background=new Color(0x102357)
   halo.material.color.set(bank.values(i).tone)
   paint()
@@ -154,8 +155,13 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
    cam.position.set(0,1.26,6);cam.lookAt(0,.32,0);cam.updateProjectionMatrix()
   }
   attack=Math.max(0,attack-dt*1.25)
-  model.rotation.y=angle+.13*Math.sin(t*1.13)
-  model.userData.pose(t,0,attack,0)
+  if(selected===30){
+   cam.position.set(-6*Math.sin(angle),1.26,6*Math.cos(angle));cam.lookAt(0,.32,0)
+  }else{
+   cam.position.set(0,1.26,6);cam.lookAt(0,.32,0)
+   model.rotation.y=angle+.13*Math.sin(t*1.13)
+   model.userData.pose(t,0,attack,0)
+  }
   return [studio,cam]
  }
  return {get active(){return !root.hidden},draw,show,hide,notify}
