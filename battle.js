@@ -403,6 +403,10 @@ export class Battle{
     }
     this.damage(a,b,amount)
     if(i===22&&!a.foot){this.death(a);return}
+    if(i===37&&third&&b.hp&&!b.structure&&!b.stationary){
+     interrupt(b,.6)
+     this.emit('offline',b)
+    }
     if(i===9&&!b.structure)b.slow=max(b.slow,.55)
     if(i===12&&b.structure&&a.rescue){
      a.rescue=false

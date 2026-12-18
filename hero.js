@@ -1,4 +1,5 @@
 import {relic,trunk} from './relics.js'
+import {messenger} from './messenger.js'
 import {slop} from './slop.js'
 import {duo} from './duo.js'
 import {wolf,goose,capybara} from './mascots.js'
@@ -382,6 +383,7 @@ export function hero(i){
  if(i===36)return trunk()
  if(i===34||i===35)return relic(i===35)
  if(i===33)return slop()
+ if(i===37)return messenger()
  if(i===30)return artes()
  if(i===11)return wolf()
  if(i===13)return capybara()

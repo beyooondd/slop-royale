@@ -39,13 +39,14 @@ export const roster=[
  {name:'Слоп',job:'Король слизи',skill:'Слоп пополам',info:'После гибели распадается на двух быстрых слопиков. У каждого 185 здоровья и 54 урона. Слопики больше не делятся.',hp:715,dmg:119,rate:1.12,range:1.02,speed:1.14,cost:3,tone:0x8fff22},
  {name:'Молния',job:'Заклинание',skill:'Гнев небес',info:'Через 0,55 с бьёт всех врагов в радиусе 2,35 м и оглушает на 0,6 с. Башни получают 30% урона.',radius:2.35,dmg:1150,cost:7,tone:0xffdb53},
  {name:'Фриз',job:'Заклинание',skill:'Вечная мерзлота',info:'На 3 секунды замораживает врагов и башни в радиусе 2,6 м. Прерывает атаки. Башни получают 30% урона.',radius:2.6,dmg:92,cost:4,tone:0x59eaff},
- {name:'Бревно',job:'Заклинание',skill:'Лесоповал',info:'Катится на 6 м к противнику. Бьёт каждую наземную цель один раз и отбрасывает бойцов на 1,6 м. Башням наносит 30% урона.',radius:1.55,dmg:320,cost:3,tone:0xffae56}
+ {name:'Бревно',job:'Заклинание',skill:'Лесоповал',info:'Катится на 6 м к противнику. Бьёт каждую наземную цель один раз и отбрасывает бойцов на 1,6 м. Башням наносит 30% урона.',radius:1.55,dmg:320,cost:3,tone:0xffae56},
+ {name:'МАКС',job:'Летающий мессенджер',skill:'Связь потеряна',info:'На выстреле глючит и на миг вылетает из кадра. Каждое третье попадание прерывает атаку врага и оглушает его на 0,6 с. На здания не действует.',flying:true,hp:710,dmg:112,rate:1.07,range:3.14,speed:1.27,cost:4,tone:0x42caff}
 ]
 
 // Only heroes can build an ultimate. Squads, siege payloads and totems
 // have an innate action instead. Ground melee cannot hit airborne opponents.
 export const canCast=i=>i<15||i===18||i===20||i===24||i===30||i===31||i===32
-export const canHitAir=i=>[1,3,4,5,9,10,18,21,23,24,25,31].includes(i)
+export const canHitAir=i=>[1,3,4,5,9,10,18,21,23,24,25,31,37].includes(i)
 export const targetLabel=i=>{
  const c=roster[i]
  if(c.radius)return i===28?'Союзники':'По области'

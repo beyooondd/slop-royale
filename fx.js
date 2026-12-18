@@ -246,6 +246,11 @@ export function battleEffects(scene,camera,note){
     if(a.i===15)for(let k=0;k<3;k++)arc({x:a.x+.41*k,z:a.z-1.8,flying:true},a,0xcefbff)
     if(a.i===16){rumble=.13;note(82,.36,.1,32,'triangle')}
     break
+   case 'offline':
+    label(a,'НЕТ СЕТИ','critical')
+    blast(a.x,a.z,0x42caff,.87)
+    note(655,.115,.021,166,'triangle')
+    break
    case 'attack':
     if(b.travel)shot(a,b.target,b.travel)
     else if(!a.stationary&&a.i!==24)slash(a)

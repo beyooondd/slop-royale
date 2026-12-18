@@ -2,6 +2,7 @@ import {friends} from './friends.js'
 import {emblem,woodIcon} from './relics.js'
 import {mix} from './sound.js'
 import portraits from './art/portraits.js'
+import portraitMax from './art/messenger.jpg'
 import portraitSlop from './art/slop.jpg'
 import portraitDuo from './art/duo.jpg'
 import portraitP from './art/mister-p.jpg'
@@ -102,7 +103,7 @@ for(let i=0;i<roster.length;i++){
  let model
  Object.defineProperty(models,i,{get:()=>model??=seeded(317+i,()=>indexed(occlude(hero(i))))})
 }
-const pictures=[...portraits,portraitP,portraitDuo,portraitSlop,emblem(false),emblem(true),woodIcon()].map(src=>'url('+src+')')
+const pictures=[...portraits,portraitP,portraitDuo,portraitSlop,emblem(false),emblem(true),woodIcon(),portraitMax].map(src=>'url('+src+')')
 $('left').querySelector('i').style.backgroundImage=pictures[0];$('right').querySelector('i').style.backgroundImage=pictures[1]
 
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
