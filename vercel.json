@@ -1,1 +1,12 @@
-{"buildCommand":"node build.js","outputDirectory":"public","regions":["fra1"],"functions":{"api/duel.js":{"maxDuration":10}}}
+{
+  "regions": [
+    "fra1"
+  ],
+  "functions": {
+    "api/duel.js": {
+      "maxDuration": 10
+    }
+  },
+  "buildCommand": "npm run build && mkdir -p dist && cp Slop-Royale.html dist/index.html",
+  "outputDirectory": "dist"
+}
