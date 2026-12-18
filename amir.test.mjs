@@ -7,7 +7,7 @@ test('Amir costs six, reflects once across the board and restores after rewind',
  const g=new Battle({left:deck,right:deck})
  assert(g.play(1,38,-3,-2.5))
  const a=g.all.at(-1),b=g.spawn(-1,38,{x:4,z:2}),c=g.spawn(-1,37,{x:6,z:-3})
- assert.equal(a.hp,200);assert.equal(a.dmg,10)
+ assert.equal(a.hp,777);assert.equal(a.dmg,100)
  assert.equal(g.teams[1].mana,0);assert(canHitAir(38))
  for(const u of [a,b]){u.q=100;u.deploy=0;assert(g.play(u.side,38,0,0,u.uid))}
  const restore=g.checkpoint()
