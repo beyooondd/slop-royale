@@ -230,6 +230,7 @@ async function findGame(code,saved=null){
   const channel=await connectDuel(code,mapIndex,bank.deck,saved)
   if(nonce!==joining){channel.close();return}
   duel=channel;sideMe=duel.side;lineup=duel.deck;resetSeries();firstMap=duel.arena
+  saved=channel.resume
   if(saved){points=saved.points;roundNo=saved.round}
   if(sideMe===1){
    $('inviteCode').textContent=duel.id.toUpperCase()
@@ -273,7 +274,8 @@ $('createRoom').onclick=()=>findGame('')
 $('resume').onclick=()=>{const prev=previousDuel();if(prev)findGame(prev.id,prev)}
 $('joinRoom').onclick=()=>{
  const id=asRoomId($('roomCode').value)
- if(id)findGame(id)
+ const prev=previousDuel()
+ if(id)findGame(id,prev?.id===id&&prev.side!==1?prev:null)
  else $('roomStatus').textContent='Введите 10 символов или вставьте ссылку'
 }
 $('roomCode').onkeydown=e=>{if(e.key==='Enter')$('joinRoom').click()}

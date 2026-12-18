@@ -7,6 +7,19 @@ export function previousDuel(){
  }catch{}
  return null
 }
+// Only the invited player's key is shared across tabs. A second local tab
+// must still be able to join the host on the same computer.
+const guestKey=id=>bookmark+'.guest.'+id
+export function guestSeat(id){
+ const tab=previousDuel()
+ if(tab?.id===id&&tab.side===-1)return tab
+ try{
+  const seat=JSON.parse(localStorage.getItem(guestKey(id)))
+  if(seat?.id===id&&seat.side===-1&&Date.now()-seat.time<1800000)return seat
+  if(seat)localStorage.removeItem(guestKey(id))
+ }catch{}
+ return null
+}
 function mark(data){
  try{
   if(data)sessionStorage.setItem(bookmark,JSON.stringify({...data,time:Date.now()}))
@@ -25,6 +38,7 @@ export function asRoomId(input){
 export async function connectDuel(code,arena,deck,resume=null){
  const file=location.protocol==='file:'
  const cache=file?fileCache(localStorage):null
+ if(code&&!resume)resume=guestSeat(code)
  const token=resume?.token??randomId(16)
  let id=resume?.id||code,session=null,closed=false
  async function post(op,values={}){
@@ -40,13 +54,33 @@ export async function connectDuel(code,arena,deck,resume=null){
   if(result.status!==200)throw Object.assign(new Error(result.body.error),{status:result.status})
   return result.body
  }
- const info=await post(resume?'resume':code?'join':'create',{arena,deck,round:resume?.round||0})
+ function rememberGuest(data){
+  try{localStorage.setItem(guestKey(id),JSON.stringify({...data,id,token,side:-1,time:Date.now()}))}catch{}
+ }
+ function clearGuest(){
+  try{
+   if(JSON.parse(localStorage.getItem(guestKey(id)))?.token===token)localStorage.removeItem(guestKey(id))
+  }catch{}
+ }
+ // A lost join response must retry with the same key, even on a new tab.
+ if(code&&!resume)rememberGuest({pending:true,round:0,points:[0,0]})
+ let info
+ try{
+  info=await post(resume&&!resume.pending?'resume':code?'join':'create',{arena,deck,round:resume?.round||0})
+ }catch(err){
+  if(code&&err.status&&err.status<500&&err.status!==404)clearGuest()
+  throw err
+ }
  id=info.id
  const side=info.side
- // The browser remembers the room secret only in this tab. After a reload we
+ // After a reload we
  // reconstruct the state by replaying the committed streams from tick zero.
  function round(number,joined,failure,points=[0,0],effects=null){
-  const save=()=>mark({id,token,round:number,points})
+  const save=()=>{
+   const seat={id,token,side,round:number,points}
+   mark(seat)
+   if(side===-1)rememberGuest(seat)
+  }
   save()
   const prev=number===resume?.round?info.own:null
   const s=session={tick:0,round:number,through:prev?.through||0,inputs:prev?.actions||[],queued:[],other:null,
@@ -160,8 +194,8 @@ export async function connectDuel(code,arena,deck,resume=null){
   if(s.recover){s.recover=false;s.time=s.tick}
   return s.idle>.85
  }
- return {id,side,arena:info.arena,deck:info.deck,round,command,advance,prank,
+ return {id,side,resume,arena:info.arena,deck:info.deck,round,command,advance,prank,
   get recovering(){return !!session?.recover},
-  finish(){session=null;mark(null)},
-  close(notify=true){closed=true;session=null;mark(null);if(notify)post('leave').catch(()=>{})}}
+  finish(){session=null;mark(null);clearGuest()},
+  close(notify=true){closed=true;session=null;mark(null);if(notify){clearGuest();post('leave').catch(()=>{})}}}
 }

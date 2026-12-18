@@ -47,11 +47,11 @@ export async function roomRequest(cache,body){
  if(closed)return fail(410,'Соперник покинул комнату')
  if(op==='join'&&!guest&&token!==host.token){
   if(!validDeck(deck))return fail(400,'Сначала соберите колоду')
-  await put('guest',{token,deck})
+  await put('guest',{token,deck,pending:true},30)
   return ok({id,arena:host.arena,side:-1,deck})
  }
  const side=host.token===token?1:guest?.token===token?-1:0
- if(!side)return fail(409,'В этой комнате уже два игрока')
+ if(!side)return fail(409,'Оба места заняты. Вернитесь из исходной вкладки или создайте новую комнату.')
  const picks=(side===1?host:guest).deck
  if(op==='leave'){await put('closed',true);return ok({ok:true})}
  if(!integer(round,0,30))return fail(400,'Неверный номер раунда')
@@ -59,6 +59,9 @@ export async function roomRequest(cache,body){
   return ok({id,arena:host.arena,side,deck:picks,own:await get(key(side))})
  }
  if(op!=='sync'||!validStream(through,actions,picks))return fail(400,'Проверьте версию игры и ходы')
+ // An abandoned join only reserves a seat briefly. Keep it for the full
+ // match once the guest actually starts exchanging frames.
+ if(side===-1&&guest.pending)await put('guest',{token,deck:picks})
  const prev=side===1?left:right,peer=side===1?right:left
  const {offset=0,seen=0}=body
  if(!integer(offset,0,480)||!integer(seen,0,480)||offset+actions.length>480)return fail(400,'Неверный номер хода')

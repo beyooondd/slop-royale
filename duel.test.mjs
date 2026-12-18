@@ -80,3 +80,31 @@ for(const delays of [[4,4],[80,80],[10,160]])test('two clients, RTT '+delays+' m
  assert(Math.min(...ticks)>550)
  assert(latencies[62]<Math.max(...delays)*2.5+140)
 })
+
+test('guest can retry a lost join and reopen the room in a fresh tab',async t=>{
+ const cache=memoryCache(),store=new Map()
+ globalThis.location={protocol:'https:'}
+ globalThis.localStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}
+ const original=globalThis.fetch
+ t.after(()=>{globalThis.fetch=original;delete globalThis.location;delete globalThis.localStorage})
+ let drop=true
+ globalThis.fetch=async(url,{body})=>{
+  const data=JSON.parse(body),reply=await roomRequest(cache,data)
+  if(data.op==='join'&&drop){drop=false;throw Error('lost response')}
+  return {status:reply.status,headers:{get:()=>'application/json'},json:()=>reply.body}
+ }
+ const host=await connectDuel('',0,deck)
+ await assert.rejects(connectDuel(host.id,0,deck),/lost response/)
+ const guest=await connectDuel(host.id,0,deck)
+ assert.equal(guest.side,-1)
+ guest.round(2,()=>{},assert.fail,[1,1])
+ await new Promise(resolve=>setImmediate(resolve))
+ guest.close(false)
+ const back=await connectDuel(host.id,0,deck)
+ assert.equal(back.side,-1)
+ assert.equal(back.resume.round,2)
+ assert.deepEqual(back.resume.points,[1,1])
+ const stranger=await roomRequest(cache,{id:host.id,op:'join',token:'b'.repeat(32),protocol,deck,round:0})
+ assert.equal(stranger.status,409)
+ back.close(false);host.close(false)
+})
