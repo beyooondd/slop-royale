@@ -1,0 +1,57 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#103383"><link rel="icon" href="data:,"><title>SLOP ROYALE</title><style>STYLE_HERE</style></head>
+<body><main id="stage">
+<canvas id="view"></canvas><div id="vignette"></div>
+<canvas id="dial"></canvas>
+<div id="hud"><button class="minor" id="menuBack">‹ МЕНЮ</button>
+<div class="side" id="left"><i></i><div><span id="myName">Ван Лин</span><div class="health"><b></b></div></div></div>
+<div class="side" id="right"><i></i><div><span id="level"></span><span id="opponent">Ая</span><div class="health"><b></b></div></div></div>
+<div id="series"><span></span><b></b><span></span></div><div id="clock"><span id="us"></span><strong id="timer">3:00</strong><span id="them"></span></div>
+<div id="map"><button title="Предыдущая арена" id="prev" aria-label="Предыдущая арена"><svg viewBox="0 0 24 24"><path d="M15 3L6 12 15 21 18 18 12 12 18 6Z"/></svg></button><button id="title" title="Сменить арену"></button><button title="Следующая арена" id="next" aria-label="Следующая арена"><svg viewBox="0 0 24 24"><path d="M9 3L18 12 9 21 6 18 12 12 6 6Z"/></svg></button></div>
+<div id="labels"></div><div id="lane" hidden><div><span>↑ Верхняя линия</span></div><div><span>↓ Нижняя линия</span></div><i id="ghost" hidden></i></div>
+<div id="difficulty" role="group" aria-label="Сложность бота">
+<button data-mode="easy" aria-pressed="true" title="Более слабые враги и редкие подкрепления"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1 22 5v6q0 7-10 12Q2 18 2 11V5Z"/><path d="m7 11 3.5 3.5L17 8" stroke="#113544" stroke-width="2.6" fill="none"/></svg>Изи</button>
+<button data-mode="medium" title="Быстрая тактическая игра"><svg viewBox="0 0 24 24"><path d="m12 0 4 8 8 1-6 6 1 9-7-5-7 5 1-9-6-6 8-1z"/></svg>Средний</button>
+<button data-mode="demon" aria-pressed="false" title="Быстрые контратаки и тактическая защита"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 1q2 5 7 5l4-2 4 2q5 0 7-5l-1 8-2 3v5l-8 6-8-6v-5L2 9Zm4 9 2 4 4 1-1-3Zm14 0-5 2-1 3 4-1Z"/></svg>Демон</button>
+<button data-mode="death" title="Максимальная сложность"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 17Q1 16 1 10Q1 1 12 1T23 10Q23 16 18 17V22H6ZM5 9a3 3 0 1 0 6 0 3 3 0 1 0-6 0m8 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0m-1 4-2 4h4Z"/></svg>Смерть</button>
+</div>
+<button id="logo" title="Начать бой">В БОЙ!</button>
+<div id="raid" hidden><b></b><span></span></div>
+<div id="stoptime"><strong>СТОП-КАДР</strong><b id="remaining"></b><span>×2 УРОН</span></div>
+<div id="hint"></div><div id="deck"></div>
+<div id="mana"><b></b><span></span><i></i></div>
+<div id="controls"><button id="pause" title="Пауза (Esc)"></button><button id="sound" title="Звук"></button></div>
+<div id="info"><button id="gallery" title="Модели героев"></button><button id="help" title="Правила боя">?</button></div>
+<button id="ult" aria-label="Ульта (Q)" title="Ульта (Q)">
+<div class="arc"><div class="orb">
+<svg viewBox="0 0 64 64"><path fill="#342469" stroke="#1b184a" stroke-width="5" d="M37 5L10 37L29 34L22 59L55 24L35 27L48 5Z"/><path fill="#ffb227" stroke="#fff9ae" stroke-width="2.5" d="M37 5L10 37L29 34L22 59L55 24L35 27L48 5Z"/><path fill="#fff9c1" d="M37 5L10 37L32 29L46 5Z M54 25L33 32L22 59Z"/></svg>
+<span></span></div></div><i></i><small>УЛЬТА</small></button>
+</div>
+<div id="home" hidden>
+ <section id="homePanel">
+  <div id="homeBrand">
+   <svg viewBox="0 0 124 55" aria-hidden="true"><path d="M22 44 14 8l26 14L62 3l22 19 26-14-8 36-39 7z" fill="#ffb02c" stroke="#131543" stroke-width="6" stroke-linejoin="round"/><path d="m22 16 19 12L62 9l21 19 19-12-5 18-34 7-35-7Z" fill="#ffeb73"/><path d="m62 16 11 13-11 13-11-13Z" stroke="#b65c19" stroke-width="3" fill="#3ba5ff"/></svg>
+   <div>SLOP</div><div>ROYALE</div>
+  </div>
+  <div id="homeChoices">
+   <button id="solo" class="chunk"><svg viewBox="0 0 32 32"><path d="M14 2h4v5h5q5 0 5 5v12q0 4-5 4H9q-5 0-5-4V12q0-5 5-5h5zM0 13h3v10H0zm29 0h3v10h-3z"/><path fill="#ffc442" d="M9 13h5v6H9zm9 0h5v6h-5zM11 22h10v2H11z"/></svg>С БОТОМ</button>
+   <button id="pvp" class="chunk sky"><svg viewBox="0 0 32 32"><path d="M1 1 7 2l18 18 3-3 3 3-4 4 5 5-3 3-5-5-4 4-3-3 3-3L2 7ZM31 1l-1 6-9 9-5-5 9-9ZM12 17l4 4-5 4 3 3-3 3-4-4-4 5-3-3 5-5-4-4 3-3 3 3Z"/></svg>ПРОТИВ ДРУГА</button>
+   <button id="albumBtn" class="chunk violet"><svg viewBox="0 0 32 32"><path d="M1 7 11 4 5 26zm30 0L21 4l6 22zM7 3h18v26H7z"/><path fill="#ffe680" d="m16 7 6 8-6 8-6-8z"/></svg>Коллекция<i hidden>!</i></button>
+   <small>СЕРИЯ ДО 3 ПОБЕД</small>
+  </div>
+  <div id="rooms" hidden>
+   <h2>ДУЭЛЬ 1 НА 1</h2>
+   <div id="createBox">
+    <button class="chunk" id="createRoom">СОЗДАТЬ КОМНАТУ</button>
+    <div id="joinLine"><input id="roomCode" autocomplete="off" placeholder="КОД КОМНАТЫ" aria-label="Код комнаты" maxlength="10" autocapitalize="characters" spellcheck="false"><button class="chunk sky" id="joinRoom">ВОЙТИ</button></div>
+   </div>
+   <div id="shareBox" hidden><small>КОД КОМНАТЫ</small><strong id="inviteCode"></strong><button class="chunk" id="copyRoom">КОПИРОВАТЬ ССЫЛКУ</button></div>
+   <p role="status" id="roomStatus"></p>
+   <button class="minor" id="backHome">НАЗАД</button>
+  </div>
+ </section>
+</div>
+<section id="album" hidden></section>
+<button id="full"><svg viewBox="0 0 32 32"><path d="M3 3h10v4H7v6H3zm16 0h10v10h-4V7h-6zM3 19h4v6h6v4H3zm22 0h4v10H19v-4h6Z"/></svg></button>
+<div id="screenTip" hidden>Если браузер не поддерживает полный экран, выберите «Поделиться» → «На экран Домой» и откройте игру с иконки.</div>
+<div id="modal" hidden></div>
+<div id="metrics" hidden></div><div id="loading"><span>✦</span><div class="brand">SLOP <b>ROYALE</b></div></div></main><script>SCRIPT_HERE</script></body></html>

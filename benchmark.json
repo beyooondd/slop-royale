@@ -1,0 +1,327 @@
+{
+  "width": 1440,
+  "height": 840,
+  "start": [
+    {
+      "name": "Лавовая кузня",
+      "triangles": 425500,
+      "meshes": 213,
+      "textureObjects": 8,
+      "images": 6,
+      "calls": 307,
+      "withShadows": 777336,
+      "gpu": 12,
+      "colorCalls": 213,
+      "colorTris": 425500
+    },
+    {
+      "name": "Пустыня смерти",
+      "triangles": 414366,
+      "meshes": 190,
+      "textureObjects": 9,
+      "images": 7,
+      "calls": 291,
+      "withShadows": 812018,
+      "gpu": 14,
+      "colorCalls": 190,
+      "colorTris": 414366
+    },
+    {
+      "name": "Сад духов",
+      "triangles": 746222,
+      "meshes": 207,
+      "textureObjects": 9,
+      "images": 7,
+      "calls": 320,
+      "withShadows": 1446446,
+      "gpu": 15,
+      "colorCalls": 207,
+      "colorTris": 746222
+    }
+  ],
+  "battle": [
+    {
+      "name": "Лавовая кузня",
+      "alive": 5,
+      "triangles": 465914,
+      "meshes": 256,
+      "textureObjects": 8,
+      "images": 6,
+      "calls": 380,
+      "withShadows": 854770,
+      "gpu": 16,
+      "colorCalls": 256,
+      "colorTris": 465914
+    },
+    {
+      "name": "Пустыня смерти",
+      "alive": 5,
+      "triangles": 454782,
+      "meshes": 234,
+      "textureObjects": 9,
+      "images": 7,
+      "calls": 365,
+      "withShadows": 889454,
+      "gpu": 16,
+      "colorCalls": 234,
+      "colorTris": 454782
+    },
+    {
+      "name": "Сад духов",
+      "alive": 5,
+      "triangles": 786722,
+      "meshes": 252,
+      "textureObjects": 9,
+      "images": 7,
+      "calls": 395,
+      "withShadows": 1523966,
+      "gpu": 16,
+      "colorCalls": 252,
+      "colorTris": 786722
+    }
+  ],
+  "abilities": [
+    {
+      "name": "Лавовая кузня",
+      "alive": 4,
+      "triangles": 433746,
+      "meshes": 288,
+      "textureObjects": 8,
+      "images": 6,
+      "calls": 395,
+      "withShadows": 791906,
+      "gpu": 16,
+      "colorCalls": 288,
+      "colorTris": 433746
+    },
+    {
+      "name": "Пустыня смерти",
+      "alive": 4,
+      "triangles": 419460,
+      "meshes": 248,
+      "textureObjects": 9,
+      "images": 7,
+      "calls": 349,
+      "withShadows": 817112,
+      "gpu": 16,
+      "colorCalls": 248,
+      "colorTris": 419460
+    },
+    {
+      "name": "Сад духов",
+      "alive": 4,
+      "triangles": 687430,
+      "meshes": 263,
+      "textureObjects": 8,
+      "images": 6,
+      "calls": 371,
+      "withShadows": 1321330,
+      "gpu": 16,
+      "colorCalls": 263,
+      "colorTris": 687430
+    }
+  ],
+  "heroes": [
+    {
+      "name": "Ван Лин",
+      "model": 84360,
+      "triangles": 84362,
+      "meshes": 25,
+      "textureObjects": 6,
+      "images": 4,
+      "calls": 45,
+      "withShadows": 166490,
+      "gpu": 16,
+      "colorCalls": 25,
+      "colorTris": 84362
+    },
+    {
+      "name": "Ая",
+      "model": 103716,
+      "triangles": 103718,
+      "meshes": 41,
+      "textureObjects": 6,
+      "images": 4,
+      "calls": 76,
+      "withShadows": 207062,
+      "gpu": 16,
+      "colorCalls": 41,
+      "colorTris": 103718
+    },
+    {
+      "name": "Рэн",
+      "model": 52520,
+      "triangles": 52526,
+      "meshes": 21,
+      "textureObjects": 3,
+      "images": 2,
+      "calls": 30,
+      "withShadows": 101278,
+      "gpu": 16,
+      "colorCalls": 21,
+      "colorTris": 52526
+    },
+    {
+      "name": "Мэй",
+      "model": 101624,
+      "triangles": 101624,
+      "meshes": 33,
+      "textureObjects": 5,
+      "images": 3,
+      "calls": 61,
+      "withShadows": 202768,
+      "gpu": 16,
+      "colorCalls": 33,
+      "colorTris": 101624
+    },
+    {
+      "name": "Игнис",
+      "model": 36680,
+      "triangles": 36682,
+      "meshes": 23,
+      "textureObjects": 5,
+      "images": 3,
+      "calls": 40,
+      "withShadows": 67378,
+      "gpu": 16,
+      "colorCalls": 23,
+      "colorTris": 36682
+    },
+    {
+      "name": "Рафик",
+      "model": 39828,
+      "triangles": 39834,
+      "meshes": 40,
+      "textureObjects": 5,
+      "images": 3,
+      "calls": 70,
+      "withShadows": 76854,
+      "gpu": 16,
+      "colorCalls": 40,
+      "colorTris": 39834
+    },
+    {
+      "name": "Роман",
+      "model": 72984,
+      "triangles": 72984,
+      "meshes": 26,
+      "textureObjects": 5,
+      "images": 3,
+      "calls": 47,
+      "withShadows": 142944,
+      "gpu": 16,
+      "colorCalls": 26,
+      "colorTris": 72984
+    }
+  ],
+  "games": [
+    [
+      "Сад духов",
+      4892,
+      "Поражение",
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        5382.64
+      ]
+    ],
+    [
+      "Лавовая кузня",
+      4271,
+      "Поражение",
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        6628
+      ]
+    ],
+    [
+      "Пустыня смерти",
+      3260,
+      "Поражение",
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        7200
+      ]
+    ],
+    [
+      "Сад духов",
+      685,
+      "Победа",
+      [
+        4,
+        2,
+        0,
+        3,
+        2,
+        1,
+        0
+      ],
+      [
+        7200,
+        0
+      ]
+    ],
+    [
+      "Лавовая кузня",
+      682,
+      "Победа",
+      [
+        4,
+        2,
+        0,
+        3,
+        2,
+        1,
+        0
+      ],
+      [
+        7200,
+        0
+      ]
+    ],
+    [
+      "Пустыня смерти",
+      694,
+      "Победа",
+      [
+        4,
+        2,
+        0,
+        3,
+        2,
+        1,
+        0
+      ],
+      [
+        7200,
+        0
+      ]
+    ]
+  ]
+}

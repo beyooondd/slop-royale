@@ -1,0 +1,1 @@
+{"name": "slop-royale", "private": true, "type": "module", "scripts": {"build": "node build.js"}, "dependencies": {"three": "0.180.0", "@vercel/functions": "4.0.4"}, "devDependencies": {"esbuild": "0.27.0"}}
