@@ -1,7 +1,7 @@
 import {canCast} from './tactics.js'
 const key='slop.album.v2',legacy='slop.rewards.v1'
 export const celestialChance=1/10000
-export const rank=[3,0,1,0,1,1,2,0,1,0,1,1,2,0,0,0,1,1,0,0,1,0,1,0,2,1,0,1,0,1,2,1,2,1,3,2,1,2,2,1,2,1],rarity=['Обычная','Редкая','Мифическая','Небесная']
+export const rank=[3,0,1,0,1,1,2,0,1,0,1,1,2,0,0,0,1,1,0,0,1,0,1,0,2,1,0,1,0,1,2,1,2,1,3,2,1,2,4,1,2,1],rarity=['Обычная','Редкая','Мифическая','Небесная','Ультрамифическая']
 export const chances=[[70,25,5],[40,45,15],[15,45,40]]
 export const boxes=['Лазурный','Магический','Легендарный']
 export const starter=[11,19,3,15,7,21,16,10],maxLevel=6
@@ -70,7 +70,7 @@ export function treasury(heroes){
   const guarantee=(welcome||album.dry>=2)&&locked.length
   // Pick a rarity first, then an eligible hero within that rarity.
   const allowed=guarantee?locked:pool
-  const sets=chances[tier].map((weight,r)=>({weight,ids:allowed.filter(i=>rank[i]===r)})).filter(s=>s.ids.length)
+  const sets=chances[tier].map((weight,r)=>({weight,ids:allowed.filter(i=>(rank[i]===4?2:rank[i])===r)})).filter(s=>s.ids.length)
   let pick=random()*sets.reduce((n,s)=>n+s.weight,0)
   const chosen=sets.find(s=>(pick-=s.weight)<0)||sets.at(-1)
   const fresh=chosen.ids.filter(i=>!album.rows[i].owned)
