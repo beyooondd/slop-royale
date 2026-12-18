@@ -11,6 +11,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
  const $=id=>document.getElementById(id),root=$('album'),clones=[]
  let page=0,filter=0
  let selected=0,model,placing=false,angle,attack=0,pointer
+ const order=[32,30,...pictures.map((_,i)=>i).filter(i=>i!==30&&i!==32)]
  const ready=h=>h.owned&&h.need&&h.copies>=h.need
  function notify(){
   $('albumBtn').querySelector('i').hidden=!bank.welcome&&!pictures.some((_,i)=>ready(bank.values(i)))
@@ -20,7 +21,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   root.replaceChildren()
  }
  function show(i){
-  bank.reload();filter=0;page=i==null||i===30?0:Math.floor((i+1)/10)
+  bank.reload();filter=0;page=Math.floor(order.indexOf(i??order[0])/10)
   $('home').hidden=true
   root.hidden=false
   root.innerHTML=`
@@ -55,13 +56,14 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   zone.onpointermove=e=>{if(pointer!=null){angle+=(x(e)-pointer)*.016;pointer=x(e)}}
   zone.onlostpointercapture=()=>pointer=null
   zone.onclick=()=>attack=1
-  choose(i??30,i!=null&&!bank.deck.includes(i))
+  choose(i??order[0],i!=null&&!bank.deck.includes(i))
  }
  function choose(i,place=true){
   selected=i;placing=place&&bank.values(i).owned
   model?.removeFromParent()
   model=clones[i]??=(i===31?displayBust():opponent(models[i]));studio.add(model)
-  angle=i===31?0:.34;attack=0
+  if(i===32)model.scale.setScalar(.91)
+  angle=i===31||i===32?0:.34;attack=0
   studio.background=new Color(0x102357)
   halo.material.color.set(bank.values(i).tone)
   paint()
@@ -103,7 +105,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
    button.onclick=()=>{if(bank.switchDeck(n))choose(bank.deck[0],false)}
    $('deckTabs').append(button)
   }
-  const ids=[30,...pictures.map((_,i)=>i).filter(i=>i!==30)].filter(i=>{
+  const ids=order.filter(i=>{
    const c=bank.values(i)
    return [true,!c.radius&&!c.stationary,!!c.radius,!!c.stationary,c.owned][filter]
   })

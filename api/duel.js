@@ -8,7 +8,10 @@ export default {
   if(data.length>24576)return response({error:'Размер'},413)
   let body
   try{body=JSON.parse(data)}catch{return response({error:'Формат'},400)}
+  const start=performance.now()
   const result=await roomRequest(getCache({namespace:'slop.duel.v'+protocol}),body)
-  return response(result.body,result.status)
+  const reply=response(result.body,result.status)
+  reply.headers.set('Server-Timing','room;dur='+(performance.now()-start).toFixed(1))
+  return reply
  }
 }

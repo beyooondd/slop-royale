@@ -1,5 +1,6 @@
 import {mix} from './sound.js'
 import portraits from './art/portraits.js'
+import portraitDuo from './art/duo.jpg'
 import portraitP from './art/mister-p.jpg'
 import {Battle,hz,keepHP} from './battle.js'
 import {makeCamera,targeting,squadView} from './field.js'
@@ -98,7 +99,7 @@ for(let i=0;i<roster.length;i++){
  let model
  Object.defineProperty(models,i,{get:()=>model??=seeded(317+i,()=>indexed(occlude(hero(i))))})
 }
-const pictures=[...portraits,portraitP].map(src=>'url('+src+')')
+const pictures=[...portraits,portraitP,portraitDuo].map(src=>'url('+src+')')
 $('left').querySelector('i').style.backgroundImage=pictures[0];$('right').querySelector('i').style.backgroundImage=pictures[1]
 
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
@@ -395,6 +396,15 @@ async function findGame(code,saved=null){
 }
 function prepareDuel(){
  waiting=true
+ // Bake one opening card per idle frame in the lobby. Stop as soon as
+ // this room starts or closes so expensive work cannot interrupt play.
+ const room=duel,opening=lineup.slice(0,4)
+ function warm(){
+  if(!waiting||duel!==room||!opening.length)return
+  void models[opening.shift()]
+  if(opening.length)requestAnimationFrame(()=>requestIdleCallback(warm))
+ }
+ if(window.requestIdleCallback)requestIdleCallback(warm)
  duel.round(roundNo,(other,decks)=>{
   roomDecks=decks;rival=other
   waiting=false;home=false;$('home').hidden=true

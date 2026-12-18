@@ -34,12 +34,13 @@ export const roster=[
  {name:'Роман',job:'Хранитель времени',skill:'Стоп-кадр',info:'На 3 секунды время замирает. Только Роман движется и бьёт с уроном ×1,35. Ульта заряжается вдвое медленнее.',hp:1530,dmg:165,range:1.55,speed:1.22,rate:.94,cost:5,tone:0xffd566,hair:0x181624,robe:0x171925,eye:0x98652e,playerOnly:true},
  ...additions,
  {name:'Артес',job:'Гигант прилива',skill:'Чёрный водоворот',info:'Стягивает наземных бойцов в радиусе 3,6 м, оглушает на 1,1 с и наносит 360 урона. Лечится на 160 за цель, максимум 640. На здания и воздух не действует.',hp:3200,dmg:360,range:1.52,speed:.61,rate:1.72,cost:7,tone:0x19edce},
- {name:'Мистер П',job:'Робот-трибуна',skill:'Срочное обращение',info:'Стреляет звуковыми волнами по земле и воздуху. Ульта наносит 220 урона в радиусе 2,6 м вокруг цели. Бойцы на 1 с замирают и слушают.',hp:1040,dmg:123,range:3.1,speed:.91,rate:1.23,cost:4,tone:0x58efff}
+ {name:'Мистер П',job:'Робот-трибуна',skill:'Срочное обращение',info:'Стреляет звуковыми волнами по земле и воздуху. Ульта наносит 220 урона в радиусе 2,6 м вокруг цели. Бойцы на 1 с замирают и слушают.',hp:1040,dmg:123,range:3.1,speed:.91,rate:1.23,cost:4,tone:0x58efff},
+ {name:'Двуглав',job:'Страж двух стихий',skill:'Лёд и пламя',info:'Замораживает вражеских бойцов на земле и в воздухе в радиусе 2,8 м на 1 с. Через 0,4 с огонь наносит им 320 урона. Здания не задевает.',hp:2250,dmg:196,rate:1.24,range:1.31,speed:.84,cost:6,tone:0x56caff}
 ]
 
 // Only heroes can build an ultimate. Squads, siege payloads and totems
 // have an innate action instead. Ground melee cannot hit airborne opponents.
-export const canCast=i=>i<15||i===18||i===20||i===24||i===30||i===31
+export const canCast=i=>i<15||i===18||i===20||i===24||i===30||i===31||i===32
 export const canHitAir=i=>[1,3,4,5,9,10,18,21,23,24,25,31].includes(i)
 export const targetLabel=i=>{
  const c=roster[i]

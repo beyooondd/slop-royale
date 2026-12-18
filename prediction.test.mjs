@@ -91,3 +91,39 @@ for(const count of [2,4])test(count+' players keep moving and converge after del
  assert.equal(games[0].journal.length,2*count)
  for(const game of games)assert.deepEqual(state(game),state(games[0]))
 })
+
+test('the first play stays queued when the other players are still loading',async t=>{
+ const cache=memoryCache(),tasks=[]
+ let time=0
+ t.mock.method(Date,'now',()=>time)
+ for(const [key,value] of Object.entries({
+  location:{protocol:'https:'},performance:{now:()=>time},
+  setTimeout:fn=>{tasks.push(fn);return fn},
+  clearTimeout:fn=>{const i=tasks.indexOf(fn);if(i!==-1)tasks.splice(i,1)},
+  fetch:async(url,{body})=>{
+   const reply=await roomRequest(cache,JSON.parse(body))
+   return {status:reply.status,headers:{get:()=>'application/json'},json:()=>reply.body}
+  }
+ })){
+  const old=Object.getOwnPropertyDescriptor(globalThis,key)
+  Object.defineProperty(globalThis,key,{value,configurable:true})
+  t.after(()=>old?Object.defineProperty(globalThis,key,old):delete globalThis[key])
+ }
+ const a=await connectDuel('',0,deck),b=await connectDuel(a.id,0,deck)
+ const poll=async()=>{await Promise.all(tasks.splice(0).map(fn=>fn()))}
+ const game=new Battle({left:deck,right:deck})
+ for(const c of [a,b])c.round(0,()=>{},assert.fail,[0,0],()=>{},()=>game.checkpoint())
+ await new Promise(resolve=>setImmediate(resolve))
+ await poll()
+ time=4000
+ await poll()
+ const advance=()=>a.advance(1/30,(...args)=>game.play(...args),()=>game.step())
+ for(let j=0;j<3;j++)advance()
+ assert.equal(game.tick,90)
+ assert(a.command(11,-2.5,-2.6))
+ await new Promise(resolve=>setImmediate(resolve))
+ await poll()
+ advance()
+ assert.equal(game.journal.length,1)
+ a.close(false);b.close(false)
+})

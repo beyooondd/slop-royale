@@ -202,7 +202,10 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
   const action=[i,Math.round(x*100),Math.round(z*100),uid]
   if(session.checkpoint){
    const s=session
-   if(s.through>=Math.min(...others.map(n=>s.peers[n].through))+predictionTicks)return false
+   // Keep a short input queue even at the prediction limit. A slow
+   // arena load must not discard a tap before the first peer update.
+   const horizon=Math.min(...others.map(n=>s.peers[n].through))+predictionTicks
+   if(s.through>=horizon+6||s.tick>=maxTicks)return false
    s.through=Math.max(s.tick,s.through)+1
    s.inputs.push([s.through,...action])
   }else session.queued.push(action)

@@ -2,7 +2,7 @@
 // Coordinates are hundredths of a world unit. Positive uid means 'cast this unit'.
 import {rank} from './loot.js'
 import {draftPairs} from './bot.js'
-export const protocol=7
+export const protocol=8
 export const seatsFor=mode=>mode==='teams'?[1,2,-1,-2]:[1,-1]
 export const maxTicks=18000
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
