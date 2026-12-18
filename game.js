@@ -28,7 +28,7 @@ import {indexed,opponent,stats} from './optimize.js'
 import * as T from 'three'
 import {hero,roster} from './hero.js'
 import {lights} from './light.js'
-import {lanes,blue,red} from './garden.js'
+import {court,lanes,blue,red} from './garden.js'
 import {titles,arena,climate} from './arenas.js'
 import {seeded,PI,TAU,sin,cos,abs,min,max,R,C,V,group,clamp,glow,shade,box,ball,batch,cyl,metal,tor,lit,stone} from './mesh.js'
 const $=id=>document.getElementById(id),view=$('view'),modal=$('modal'),hud=$('hud')
@@ -171,10 +171,13 @@ const formats={
  draft:['Драфт','Выбери восемь карт из пар. Остальные достанутся боту. Уровни равны.'],
  rush:['Хаос ×2','Двойная энергия со старта. Уворачивайся от бомб. В овертайме энергия ×3.']
 }
-const roomNames={duel:'Дуэль 1 на 1',teams:'Бой 2 на 2',draft:'Драфт 1 на 1'}
+const roomNames={trio:'Каждый за себя',duel:'Дуэль 1 на 1',teams:'Бой 2 на 2',draft:'Драфт 1 на 1'}
 let netMode='duel',seatMe=1,roomDecks=null
 const formatName=()=>duel?roomNames[duel.mode]:formats[format][0]
-const series=()=>!!duel||format==='series'
+const series=()=>duel?duel.mode!=='trio':format==='series'
+const banners={1:'Синие',[-1]:'Красные',2:'Золотые'}
+const spectating=()=>duel?.mode==='trio'&&!home&&game?.trio&&!!game.tower(seatMe).outAt&&game.tower(seatMe).outAt<=duel.confirmedTick
+hud.insertAdjacentHTML('beforeend','<section id="forts"></section><div id="observer">КРЕПОСТЬ ПАЛА · ВЫ НАБЛЮДАЕТЕ</div>')
 function resetSeries(){
  points=[0,0];roundNo=0;loot=null;openedAt=-1;training=false
 }
@@ -187,9 +190,9 @@ function menu(message='',keepInvite=false){
  $('resumeDraft').hidden=!canResume
  $('formatButton').hidden=canResume
  album.hide();bank.reload();album.notify()
- if(duel){duel.close(!message&&(!done||Math.max(...points)<3));duel=null;resize()}
+ if(duel){duel.close(!message&&!spectating()&&(!done||series()&&Math.max(...points)<3));duel=null;resize()}
  seatMe=sideMe=1;roomDecks=null;mode=bot;waiting=false;resetSeries();draftDeck=null
- $('stage').classList.remove('guest','online')
+ $('stage').classList.remove('guest','online','trio','spectating')
  done=playing=false;home=true;ending=null;dial.hide();raids.clear();input.clear()
  close();hud.hidden=true;$('home').hidden=false;$('draft').hidden=true
  $('metrics').hidden=true
@@ -335,7 +338,7 @@ const filePlay=location.protocol==='file:'
 function selectNetMode(mode){
  netMode=mode
  for(const button of $('netModes').children)button.setAttribute('aria-pressed',String(button.dataset.net===mode))
- const help={duel:'Серия до трёх побед. Уровни и бонусы отключены.',draft:'Каждый выбирает по 4 карты из пар и отдаёт остальные сопернику.',teams:'Первые двое играют вместе против следующих двух. У каждого своя энергия.'}
+ const help={trio:'Три крепости, каждый за себя. Через 3 минуты побеждает крепость с наибольшим запасом здоровья.',duel:'Серия до трёх побед. Уровни и бонусы отключены.',draft:'Каждый выбирает по 4 карты из пар и отдаёт остальные сопернику.',teams:'Первые двое играют вместе против следующих двух. У каждого своя энергия.'}
  $('roomStatus').textContent=help[mode]+(filePlay?' Локальный файл работает только во вкладках одного браузера.':'')
 }
 for(const button of $('netModes').children)button.onclick=()=>selectNetMode(button.dataset.net)
@@ -422,7 +425,7 @@ function prepareDuel(){
   $('stage').classList.toggle('guest',sideMe<0);$('stage').classList.add('online')
   mapIndex=(firstMap+roundNo)%titles.length
   resize();init();playing=true;refresh(0)
-  hint('Раунд '+(roundNo+1)+'  •  '+titles[mapIndex])
+  hint(game.trio?'Вы — '+banners[seatMe]+' · Ставьте карты в свой круг':'Раунд '+(roundNo+1)+'  •  '+titles[mapIndex],game.trio?4:2)
  },msg=>menu(msg),points,roomProgress,()=>game.checkpoint())
 }
 function nextRound(){
@@ -489,6 +492,7 @@ function finishRound(dif,description,welcome=false){
  const panel=document.createElement('div')
  panel.className='panel'
  panel.innerHTML='<div class="brand">SLOP <b>ROYALE</b></div><h1>'+title+'</h1><div class="scoreline"><b>'+points[0]+'</b><small>'+(series()?final?'ИТОГ СЕРИИ':'РАУНД '+(roundNo+1):formatName())+'</small><b>'+points[1]+'</b></div><p id="afterRound">'+(chestWin?boxes[prize.tier]+' сундук':training?'Тренировка · без наград':final?description+(!series()?' · До сундука '+(3-soloWins):''):'Далее · '+next)+'</p><button class="action">'+(chestWin?'Открыть сундук':final?series()?'Новая серия':'Ещё раз':'Следующий раунд')+'</button><button class="minor leave">В меню</button>'
+ if(duel?.mode==='trio')panel.querySelector('.scoreline').innerHTML='<small>'+(game.result.winner?'Победили '+banners[game.result.winner]:'Каждый за себя')+'</small>'
  if(welcome)panel.querySelector('.scoreline').innerHTML='<small>СТАРТОВЫЙ СУНДУК</small>'
  modal.replaceChildren(panel)
  const action=panel.querySelector('.action'),exit=panel.querySelector('.leave')
@@ -659,7 +663,7 @@ function onBattle(type,a,b){
  if(type==='ult'){
   if(a.i===6){
    input.clear();hint('');dial.show();note(970,.8,.11,42,'triangle')
-  }else hint((a.side===sideMe?'':'Соперник  •  ')+a.skill,1.32)
+  }else hint((a.side===(game.trio?seatMe:sideMe)?'':'Соперник  •  ')+a.skill,1.32)
  }
  if(type==='resume')dial.hide()
  effects.event(type,a,b)
@@ -678,6 +682,7 @@ function init(){
  if(!duel)rival=draftDeck?.other||aiDeck.ids
  const specs=roster.map((_,i)=>bank.values(i))
  game=new Battle({left:roomDecks?.[1]||lineup,right:roomDecks?.[-1]||rival,seed,
+  third:duel?.mode==='trio'?roomDecks[2]:null,
   partners:duel?.mode==='teams'?[roomDecks[2],roomDecks[-2]]:null,
   values:(s,i)=>!duel&&!draftDeck&&s===1?specs[i]:roster[i],
   rush:!duel&&format==='rush',emit:onBattle})
@@ -686,7 +691,14 @@ function init(){
  botThink=duel?null:createBot(-1,mode,seed^0xdeca)
  dial.hide();input.clear();raids.reset();lastShadow=-1;effects.clean(sideMe);viewpoint.reset()
  ending=null;close();pending.clear()
- enterMap(mapIndex);hint('');spin=null;accum=0
+ $('stage').classList.toggle('trio',game.trio)
+ if(game.trio){
+  if(current)current.root.visible=false
+  current=maps[4]??=seeded(835,()=>court(scene,compact))
+  current.root.visible=true;climate(scene,0)
+  $('forts').innerHTML=game.buildings.map(b=>'<div data-side="'+b.side+'">'+(b.side===seatMe?'★ ВЫ · ':'')+banners[b.side]+' <b></b></div>').join('')
+ }else enterMap(mapIndex)
+ hint('');spin=null;accum=0
  squad.reset(game,current,mapIndex,seatMe)
  for(const button of $('difficulty').querySelectorAll('button'))button.setAttribute('aria-pressed',mode===modes[button.dataset.mode])
  $('level').textContent=duel?(duel.mode==='teams'?'2 × 2':duel.mode==='draft'?'Драфт':'1 × 1'):mode.name
@@ -700,7 +712,7 @@ function init(){
  done=playing=false;modal.hidden=true
  refresh(0)
 }
-function active(){return !home&&!done&&modal.hidden&&!game?.stop&&!practiceMode.open}
+function active(){return !home&&!done&&!spectating()&&modal.hidden&&!game?.stop&&!practiceMode.open}
 function close(){
  if(gallery>=0){models[gallery].removeFromParent();gallery=-1}
  modal.className='';modal.hidden=true;hud.hidden=false
@@ -835,7 +847,14 @@ function refresh(dt){
   }
   if(ct>0&&ct<=10)note(ct<=3?1175:880,.17,.095,690)
  }
- for(const side of [1,-1]){
+ if(game.trio){
+  for(const [j,tower] of game.buildings.entries()){
+   const el=$('forts').children[j].lastElementChild,txt=tower.hp?String(Math.ceil(tower.hp)):'✕'
+   if(el.textContent!==txt)el.textContent=txt
+  }
+  $('stage').classList.toggle('spectating',spectating())
+  if(spectating()&&placing)input.clear()
+ }else for(const side of [1,-1]){
   const n=game.buildings.filter(a=>a.side===side&&a.hp).length,score=$(side===sideMe?'us':'them')
   if(score.dataset.n!=n){score.innerHTML=side===sideMe?keep+n:n+keep;score.dataset.n=n}
   $(side===sideMe?'left':'right').querySelector('b').style.width=100*game.tower(side,2).hp/keepHP+'%'
@@ -850,7 +869,7 @@ function refresh(dt){
  }
  viewpoint.update(dt,effects.rumble,placing)
  squad.draw(game,tm,dt,placing)
- if(placing){aim.show(game,seatMe,input.selected,input.cursor);aim.animate(tm)}
+ if(placing&&!spectating()){aim.show(game,seatMe,input.selected,input.cursor);aim.animate(tm)}
 }
 
 function dialog(title,txt){
@@ -891,7 +910,7 @@ function galleryView(i){
 }
 $('gallery').onclick=()=>{if(!game.stop&&!duel)galleryView(lineup[0])}
 $('logo').onclick=()=>{playing=true;hint('');note(622,.27,.046,986)}
-$('pause').onclick=()=>dialog(duel?formatName():'Пауза',duel?'В сетевом бою время не останавливается. При выходе дуэль завершится.':titles[mapIndex]+' · '+mode.name)
+$('pause').onclick=()=>dialog(duel?formatName():'Пауза',spectating()?'Вы можете выйти. Соперники продолжат бой.':duel?'В сетевом бою время не останавливается. При выходе дуэль завершится.':titles[mapIndex]+' · '+mode.name)
 $('help').onclick=()=>dialog('Как играть','Перетащи карту или нажми 1–4 и укажи место. Зелёная сетка — доступная земля. Отпусти карту вне поля для отмены. После четырёх ходов можно поставить второго такого же героя.<br><br>Котов можно разделить по мостам. Голуби летят над рекой. Вор и Хомяк идут к постройкам. Молния над бойцом или L / Q — ульта. Между ультами 3,4 с.<br><br>Разрушь боковую башню, чтобы открыть высадку за мостом. Снос главной даёт победу. Последняя минута ×2 энергии. При равенстве башен ещё минута ×3 до первой потери, затем сравнение слабейших башен.')
 let last=0,lastRead=-1,lastShadow=-1,lastHome=-1
 function flipStats(){$('metrics').hidden=!$('metrics').hidden;lastRead=-1}
@@ -939,7 +958,11 @@ function frame(now){
    }
    if(game.stop)dial.show();else dial.hide()
   }))hint('Ждём соединения…',.54)
-  if(game.result&&game.tick<=duel.confirmedTick)finishRound(game.result.diff*sideMe,game.result.reason)
+  if(game.trio)for(const t of game.buildings)if(t.outAt)duel.eliminated(t.side,t.outAt)
+  if(game.result&&game.tick<=duel.confirmedTick){
+   const {winner,diff,reason}=game.result
+   finishRound(game.trio?(!winner?0:winner===seatMe?1:-1):diff*sideMe,reason)
+  }
   if(restoring&&!duel.recovering&&!done){
    squad.reset(game,current,mapIndex,seatMe);renderHand();if(game.stop)dial.show()
    hint('Бой восстановлен')

@@ -148,7 +148,7 @@ function lamp(p,x,z){
  batch(c);glow(c,0xff9023,0,.87,.16,2.23,.99);shade(c,0,0,1.42,1.22)
 }
 export function tower(p,side,x,z,big,compact=false){
- let a=group(p,x,0,z),base=group(a),hue=side===1?0x1762b9:0xba213e,color=side===1?blue:red
+ let a=group(p,x,0,z),base=group(a),hue=side===2?0xd88112:side===1?0x1762b9:0xba213e,color=side===2?0xffd143:side===1?blue:red
  if(big)a.scale.setScalar(1.28)
  for(let [y,r,d,h,c] of [[.11,.732,.807,.22,0x42435a],[.265,.75,.76,.14,0xb6b0a7],[.46,.581,.69,.32,0x626678],[.652,.718,.728,.12,navy],[.74,.703,.71,.068,gold],[.945,.461,.46,.39,hue]]){
  cyl(base,c,0,y,0,r,d,h,c===gold?metal:stone,8).rotation.y=PI/8
@@ -227,4 +227,66 @@ export function garden(scene,compact=false){
  return time=>{water.value=time;seeds.forEach(([x,y,z,k],j)=>{
  d.position.set((x+time*.423*k)%20-10,6-(y+time*.339*k)%6,z+.55*sin(time+j));d.scale.set(k,.61*k,k);d.rotation.set(time*2.16+j,time*k,time+j);d.updateMatrix();petals.setMatrixAt(j,d.matrix)
  });petals.instanceMatrix.needsUpdate=true}
+}
+
+// An open three-way court. The roads, spawn circles and physical keeps
+// all use the same positions as the simulation.
+import {bases,zoneRadius} from './board.js'
+export function court(scene,compact){
+ const root=group(scene),stones=group(root)
+ const ink=['#27ceff','#ff3f62','#ffc226']
+ const ground=terrainCanvas(2048,1536,compact,(c,w,h)=>{
+  c.translate(w/2,h/2);c.scale(100,100)
+  const wash=c.createRadialGradient(0,0,.7,0,0,10)
+  wash.addColorStop(0,'#a8dc59');wash.addColorStop(.64,'#56af73');wash.addColorStop(1,'#117379')
+  c.fillStyle=wash;c.fillRect(-11,-8,22,16)
+  for(let i=-13;i<13;i++)for(let j=-10;j<10;j++){
+   c.fillStyle=(i+j)%2?'#ffff9a21':'#19686516';c.fillRect(i*.85,j*.85,.85,.85)
+  }
+  for(let i=0;i<27000;i++){
+   c.fillStyle=pick(['#28434a23','#e4ffe444','#f4ac9244']);c.fillRect(R(-10,10),R(-7,7),R(.01,.08),R(.01,.045))
+  }
+  for(const [j,b] of bases.entries()){
+   const t=bases[(j+1)%3]
+   c.save();c.translate(b.x,b.z);c.rotate(Math.atan2(t.z-b.z,t.x-b.x))
+   c.fillStyle='#695443';c.fillRect(0,-.59,7.4,1.18)
+   for(let n=0;n<12;n++)for(const r of [-1,0,1]){
+    c.fillStyle=pick(['#edc68e','#f2d394','#d9b477','#eabb83'])
+    c.beginPath();paving(c,.62*n,.38*r-.18,.597,.36,.045);c.fill()
+   }
+   c.restore()
+  }
+  for(const [j,b] of bases.entries()){
+   c.save();c.translate(b.x,b.z)
+   for(const [r,color] of [[zoneRadius,ink[j]+'28'],[1.46,'#143347'],[1.39,ink[j]],[1.27,'#403856'],[1.18,'#e1cda0']]){
+    c.beginPath();c.arc(0,0,r,0,TAU);c.fillStyle=color;c.fill()
+   }
+   c.setLineDash([.2,.11]);c.lineWidth=.066;c.strokeStyle=ink[j]
+   c.beginPath();c.arc(0,0,zoneRadius,0,TAU);c.stroke()
+   c.restore()
+  }
+  c.translate(0,.54)
+  for(const r of [1.01,.92,.75]){
+   c.strokeStyle='#fff0af';c.lineWidth=.036;c.beginPath();c.arc(0,0,r,0,TAU);c.stroke()
+  }
+  for(let n=0;n<3;n++){
+   c.beginPath();c.moveTo(0,-.81);c.lineTo(.22,-.16);c.lineTo(0,0);c.lineTo(-.22,-.16);c.closePath()
+   c.fillStyle=ink[(n+2)%3];c.fill();c.stroke();c.rotate(TAU/3)
+  }
+ })
+ const floor=new T.Mesh(new T.PlaneGeometry(20.48,15.36),new T.MeshStandardMaterial({map:ground,bumpMap:ground,bumpScale:.03}))
+ floor.rotation.x=-PI/2;floor.receiveShadow=true;root.add(floor)
+ for(const s of [-1,1]){
+  for(let i=-6;i<=6;i++){
+   box(stones,0x645e79,7.66*s,.09,i*.83,.63,.38,.79,stone,.075)
+   if(i%3===0)tree(root,8.85*s,i*.83,.81,compact)
+  }
+  for(let j=-10;j<=10;j++){
+   box(stones,0x756780,.74*j,.084,s*5.45,.7,.33,.6,stone,.058)
+   if(j%3===1||j%3===-1)tree(root,.87*j,s*6.35,.76,compact)
+  }
+ }
+ batch(stones)
+ const buildings=bases.map(b=>tower(root,b.side,b.x,b.z,true,compact))
+ return {root,buildings,update(){}}
 }

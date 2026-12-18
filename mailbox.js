@@ -17,7 +17,7 @@ export async function mailbox(cache,{token,action,to,name,id,mode}){
  }
  if(!['add','accept','play'].includes(action)||typeof name!=='string'||!name.trim()||name.length>18)return fail('Проверьте имя')
  const play=action==='play'
- if(play&&(typeof id!=='string'||!/^[a-f0-9]{10}$/.test(id)||!['duel','teams','draft'].includes(mode)))return fail('Комната')
+ if(play&&(typeof id!=='string'||!/^[a-f0-9]{10}$/.test(id)||!['duel','teams','draft','trio'].includes(mode)))return fail('Комната')
  if(action==='accept'&&!(await read(key)).some(m=>m.action==='add'&&m.from===to))return fail('Заявка истекла')
  const dest='social:'+to,list=(await read(dest)).filter(m=>m.from!==from||(m.action==='play')!==play)
  if(list.length>=40)return fail('У друга слишком много заявок',429)

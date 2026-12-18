@@ -3,9 +3,9 @@ import {canvas,group,tor,batch,lit,glow,shade,PI,TAU,sin,cos,C,V} from './mesh.j
 import {opponent} from './optimize.js'
 import {roster} from './tactics.js'
 import {scaleOf,spillRadius,spillTicks,cycleTicks,cycleSpeed} from './battle.js'
-import {placement,gridX,gridZ,lanes,tile,rows,cols,formation,clamp,floorHeight} from './board.js'
+import {zoneRadius,direction,placement,gridX,gridZ,lanes,tile,rows,cols,formation,clamp,floorHeight} from './board.js'
 import {blue,red} from './garden.js'
-const real=side=>side===1?blue:red
+const real=s=>s===2?0xffca22:s===1?blue:red
 const $=id=>document.getElementById(id)
 export function makeCamera(){
  const camera=new T.PerspectiveCamera(20,10/5.424,.15,85)
@@ -55,6 +55,7 @@ export function targeting(scene,models,camera){
  grid.add(cells)
  const range=disc(aim,0x5aeaff,.986,1,.84,.155),wash=disc(aim,0x34dfee,0,1,.13,.14)
  const ring=disc(aim,hot,.8,1,.94,.2)
+ const zone=disc(layer,0x56ffad,0,zoneRadius,.31,.06)
  const dots=Array.from({length:18},()=>disc(feet,0xffed85,0,.042,.94,.19))
  const stock=new Map()
  let active=-1,point=null,lastKey='',lastLayout=''
@@ -81,7 +82,9 @@ export function targeting(scene,models,camera){
  function show(game,owner,i,p){
   const side=Math.sign(owner)
   const spec=roster[i]
-  layer.visible=true;grid.visible=!spec.radius
+  layer.visible=true;grid.visible=!spec.radius&&!game.trio
+  zone.visible=game.trio&&!spec.radius
+  if(zone.visible){const home=game.tower(owner);zone.position.set(home.x,.05,home.z)}
   if(grid.visible)rebuild(game,side,i)
   if(active!==i){
    active=i
@@ -109,8 +112,10 @@ export function targeting(scene,models,camera){
   const col=ok?hot:0xff374b
   ring.material.color.setHex(col);ring.scale.setScalar(spec.radius?.25:spec.stationary?.62:.46)
   const r=spec.radius||spec.range||.75
+  const dir=i===36&&game.trio?direction(game.tower(owner),point):{x:side,z:0}
   for(const o of [range,wash]){
-   o.position.x=i===36?3*side:0
+   o.position.x=i===36?3*dir.x:0;o.position.z=i===36?3*dir.z:0
+   o.rotation.z=i===36?-Math.atan2(dir.z,dir.x):0
    o.scale.set(i===36?3.5:r,r,1)
    o.material.color.setHex(ok?spec.radius?spec.tone:0x48efff:0xff263d)
   }
@@ -118,13 +123,13 @@ export function targeting(scene,models,camera){
   const split=spec.count>1&&point.row===6
   const status=ok?spec.name+' · '+(split?'два моста':i===36?'прокат на 6 м':spec.radius?'радиус '+spec.radius+' м':spec.stationary?'дальность '+r+' м':'отпусти для призыва'):point.reason
   if(status!==lastKey||text.textContent!==status)text.textContent=lastKey=status
-  const places=spec.radius?[{x,z}]:formation(i,x,z,side)
+  const places=spec.radius?[{x,z}]:formation(i,x,z,side,game.trio)
   preview.children.forEach((m,j)=>{
    const f=places[j]
    m.position.set(f.x-x,0,f.z-z)
    m.rotation.y=spec.radius?.3:side*1.11
   })
-  feet.visible=ok&&!spec.stationary&&!spec.radius&&!spec.flying&&x*side<0
+  feet.visible=!game.trio&&ok&&!spec.stationary&&!spec.radius&&!spec.flying&&x*side<0
   if(feet.visible){
    for(let k=0;k<dots.length;k++){
     const f=places[k%places.length],t=(1+Math.floor(k/places.length))/Math.ceil(dots.length/places.length)
@@ -288,7 +293,7 @@ export function squadView(scene,models,camera,fire){
  function reset(game,arena,index,player){
   for(const a of members.keys())remove(a)
   $('labels').replaceChildren()
-  map=index;owner=player;side=Math.sign(player)
+  map=game.trio?3:index;owner=player;side=Math.sign(player)
   game.buildings.forEach((a,n)=>{if(a.hp)spawn(a,arena.buildings[n]);else arena.buildings[n].a.visible=false})
   for(const a of game.all)if(!a.structure&&a.hp)spawn(a)
  }

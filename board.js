@@ -1,5 +1,12 @@
 // The board uses world units; the same functions drive the cursor, bot and server-log playback.
 import {roster} from './tactics.js'
+// Side 2 is independent only on the triangular board.
+export const bases=[{side:1,x:-3.7,z:2.68},{side:-1,x:3.7,z:2.68},{side:2,x:0,z:-3.73}]
+export const zoneRadius=3.12
+export function direction(origin,point){
+ const dx=point.x-origin.x,dz=point.z-origin.z,len=Math.hypot(dx,dz)
+ return len<.01?{x:0,z:1}:{x:dx/len,z:dz/len}
+}
 export const lanes=[-2.6,1.87]
 export const middle=-.365
 export const laneOf=z=>z<middle?0:1
@@ -18,6 +25,14 @@ export function floorHeight(x,z,map){
 export function placement(game,side,i,x,z){
  const card=roster[i],l=laneOf(z)
  if(!card||!Number.isFinite(x)||!Number.isFinite(z))return {ok:false,reason:'Выберите карту'}
+ if(game.trio){
+  const home=game.tower(side,2)
+  const inside=Math.abs(x)<=7.1&&z>=-4.36&&z<=3.65
+  if(card.radius)return {x,z,ok:inside,reason:inside?'':'Цель вне арены'}
+  const blocked=game.all.some(a=>a.hp&&(a.structure||a.stationary)&&dist2(a,{x,z})<(a.body+(card.stationary?.54:.28))**2)
+  const reason=!inside||dist2(home,{x,z})>zoneRadius**2?'Поставьте бойца в круг своей крепости':blocked?'Место занято':''
+  return {x,z,ok:!reason,reason}
+ }
  if(card.radius){
   const ok=Math.abs(x)<=9.84&&Math.abs(z-middle)<4.18
   return {x:i===36?side*clamp(x*side,-9.6,3.6):clamp(x,-9.6,9.6),z:clamp(z,-4.36,3.65),ok,reason:ok?'':'Верните прицел на арену'}
@@ -39,12 +54,12 @@ export function placement(game,side,i,x,z){
  }
  return {x,z,col,row,ok:!reason,reason}
 }
-export function formation(i,x,z,side){
+export function formation(i,x,z,side,trio=false){
  const n=roster[i].count||1
  const offsets=n===4?[[.23,-.33],[.23,.33],[-.38,-.33],[-.38,.33]]:
   n===3?[[.26,0],[-.21,-.58],[-.21,.58]]:[[0,0]]
  return offsets.map(([dx,dz],j)=>{
-  const p={x:x+side*dx,z:clamp(z+dz,-4.12,3.39)}
+  const p={trio,x:x+Math.sign(side)*dx,z:clamp(z+dz,-4.12,3.39)}
   p.l=Math.abs(p.z-middle)<.01?(j%2?1:0):laneOf(p.z)
   if(!roster[i].flying)contain(p)
   return p
@@ -52,6 +67,7 @@ export function formation(i,x,z,side){
 }
 // Ground pieces may cross the river only within the two bridge decks.
 export function contain(a){
+ if(a.trio){a.x=clamp(a.x,-7.1,7.1);a.z=clamp(a.z,-4.36,3.65);return}
  a.x=clamp(a.x,-9.33,9.33)
  a.z=clamp(a.z,-4.16,3.43)
  if(a.flying||Math.abs(a.x)>=1.15)return
@@ -62,7 +78,7 @@ export function contain(a){
 export function steer(a,target,step,all){
  let x=target.x,z=target.z
  const dx=Math.sign(x-a.x)
- if(!a.flying){
+ if(!a.flying&&!a.trio){
   const onBridge=Math.abs(a.x)<1.17
   if(onBridge||a.x*x<0&&Math.abs(x)>.1){
    const center=lanes[a.l]

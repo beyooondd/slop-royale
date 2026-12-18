@@ -87,11 +87,11 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
  const {seat,side}=info
  mode=info.mode
  const seats=seatsFor(mode),others=seats.filter(n=>n!==seat)
- if(mode==='teams')clearGuest()
+ if(seats.length>2)clearGuest()
  function save(round,points){
   const data={id,token,seat,side,mode,round,points}
   mark(data)
-  if(seat===-1&&mode!=='teams')rememberGuest(data)
+  if(seat===-1&&seats.length===2)rememberGuest(data)
  }
  save(resume?.round??0,resume?.points??[0,0])
  // Draft choices persist on the broker. The same submission can be retried
@@ -276,6 +276,12 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
   return s.idle>.85
  }
  return {id,side,seat,mode,resume,arena:info.arena,get deck(){return info.deck},get draft(){return info},pick,round,command,advance,
+  // The simulation rejects every command after a keep is destroyed.
+  // Stop waiting for that seat only once the lethal tick is confirmed.
+  eliminated(n,tick){
+   if(mode!=='trio'||!session?.joined||!tick||tick>this.confirmedTick||!session.peers[n])return
+   session.peers[n].through=maxTicks
+  },
   get recovering(){return !!session?.recover},
   get newAction(){return !!session?.newAction},
   get replaying(){return !!session?.replaying},

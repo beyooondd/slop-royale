@@ -1,5 +1,5 @@
 import {inOutage,roster,rotate,tempo,resolveDamage,verdict,canCast,canHitAir} from './tactics.js'
-import {placement,formation,lanes,middle,laneOf,dist2,distance,clamp,contain,steer,separate} from './board.js'
+import {bases,direction,placement,formation,lanes,middle,laneOf,dist2,distance,clamp,contain,steer,separate} from './board.js'
 export const hz=30,dt=1/hz
 export const whineRadius=3.3
 export const spillRadius=1.5,spillTicks=2*hz,cycleTicks=7*hz
@@ -51,8 +51,10 @@ function nearest(a,candidates,filter){
  return found
 }
 export class Battle{
- constructor({left,right,partners,values,emit=noop,rush=false,seed=42}){
+ constructor({left,right,partners,third,values,emit=noop,rush=false,seed=42}){
   this.teams={1:sideState(left),[-1]:sideState(right)}
+  this.trio=!!third
+  if(third)this.teams[2]=sideState(third)
   if(partners){this.teams[2]=sideState(partners[0]);this.teams[-2]=sideState(partners[1])}
   this.players=Object.values(this.teams)
   this.values=values||((side,i)=>roster[i])
@@ -60,7 +62,9 @@ export class Battle{
   this.buildings=[]
   this.tick=0;this.elapsed=0;this.clock=180;this.overtime=false
   this.stop=null;this.result=null;this.serial=0
-  for(const s of [1,-1])for(let l=0;l<3;l++)this.buildings.push(tower(s,l,++this.serial))
+  if(this.trio){
+   for(const base of bases)this.buildings.push({...tower(base.side,2,++this.serial),...base,trio:true,awake:true,range:3.25})
+  }else for(const s of [1,-1])for(let l=0;l<3;l++)this.buildings.push(tower(s,l,++this.serial))
   this.all=this.buildings.slice()
   this.events=[];this.journal=[];this.spills=[]
  }
@@ -82,7 +86,7 @@ export class Battle{
    this.players.forEach((p,j)=>Object.assign(p,players[j]))
   }
  }
- tower(side,l){return this.buildings[(side===1?0:3)+l]}
+ tower(side,l){return this.trio?this.buildings.find(b=>b.side===side):this.buildings[(side===1?0:3)+l]}
  hand(side){return this.teams[side].deck.slice(0,4)}
  energyRate(){return max(this.rush?2:1,tempo(this.clock,this.overtime))*.46}
  after(seconds,go){this.events.push({at:this.elapsed+max(1,round(seconds*hz)),go})}
@@ -90,9 +94,10 @@ export class Battle{
  foes(a){return this.all.filter(t=>t.hp&&t.side!==a.side)}
  record(a){return this.teams[a.owner??a.side]?.stats[a.source??a.i]}
  check(owner,i,x,z,uid=0){
-  const side=Math.sign(owner)
+  const side=this.trio?owner:Math.sign(owner)
   const team=this.teams[owner]
   if(this.stop||this.result||!team||!roster[i])return {ok:false,reason:'Сейчас нельзя'}
+  if(this.trio&&!this.tower(side).hp)return {ok:false,reason:'Крепость разрушена'}
   if(uid){
    const unit=this.all.find(a=>a.uid===uid)
    if(!unit||unit.i!==i||unit.owner!==owner||!unit.hp||!unit.ultimate||unit.q<100||unit.stun>0||unit.deploy>0)
@@ -109,7 +114,7 @@ export class Battle{
  }
  // All inputs, including AI and replays, go through the same transaction.
  play(owner,i,x=0,z=0,uid=0){
-  const side=Math.sign(owner)
+  const side=this.trio?owner:Math.sign(owner)
   const p=this.check(owner,i,x,z,uid)
   if(!p.ok)return false
   this.journal.push([this.tick,owner,i,x,z,uid])
@@ -125,12 +130,12 @@ export class Battle{
   rotate(team.deck,i)
   this.emit('play',{side,owner,i,x:p.x,z:p.z})
   if(card.radius)this.spell(side,i,p.x,p.z,card,owner)
-  else for(const [n,f] of formation(i,p.x,p.z,side).entries())this.spawn(side,i,f,card,.7+n*.065,i,false,owner)
+  else for(const [n,f] of formation(i,p.x,p.z,side,this.trio).entries())this.spawn(side,i,f,card,.7+n*.065,i,false,owner)
   return true
  }
  spawn(side,i,p,spec=roster[i],delay=0,source=i,foot=false,owner=side){
   const hp=foot?435:spec.hp
-  const a={...spec,i,side,owner,source,uid:++this.serial,x:p.x,z:p.z,l:p.l??laneOf(p.z),
+  const a={...spec,trio:this.trio,i,side,owner,source,uid:++this.serial,x:p.x,z:p.z,l:p.l??laneOf(p.z),
    hp,maxhp:hp,barrier:i===7?340:0,body:spec.mini?.18:bodySize(i),foot,
    q:0,charge:spec.charge||1,ultimate:canCast(i),cast:0,healIn:3,launch:.1,
    cd:.14,walk:0,angle:side*Math.PI/2,deploy:delay,delay,taunt:i===14?2:0,
@@ -138,6 +143,7 @@ export class Battle{
    swing:0,haste:0,dance:0,slow:0,ward:0,stun:0,jump:0}
   if(i===40)a.cycle=0
   if(foot)Object.assign(a,{siege:false,body:.24,speed:1.46,range:.77,dmg:82,rate:.84})
+  if(this.trio&&!this.tower(side).hp){a.hp=0;return a}
   contain(a);this.all.push(a)
   this.emit('spawn',a)
   return a
@@ -176,7 +182,10 @@ export class Battle{
  death(a){
   if(a.dead)return
   a.dead=true;a.hp=0;a.epoch++
-  if(a.structure)this.tower(a.side,2).awake=true
+  if(a.structure&&this.trio){
+   a.outAt=this.tick
+   for(const u of this.allies(a)){u.hp=0;u.dead=true;u.epoch++;this.emit('death',u)}
+  }else if(a.structure)this.tower(a.side,2).awake=true
   this.emit('death',a)
   if(a.i===22&&!a.foot)this.spawn(a.side,22,a,roster[22],.23,22,true,a.owner)
   if(a.i===33&&!a.mini){
@@ -202,14 +211,15 @@ export class Battle{
  spell(side,i,x,z,spec,owner=side){
   const a={...spec,i,side,owner,x,z}
   if(i===36){
+   const dir=a.dir=this.trio?direction(this.tower(side),a):{x:side,z:0}
    this.emit('spell',a,{life:1.2,delay:0})
    // A fresh hit list per step keeps rollback checkpoints immutable.
    const roll=(step,hits)=>{
-    const at=x+side*step/3,next=hits.slice()
+    const at=x+dir.x*step/3,az=z+dir.z*step/3,next=hits.slice()
     for(const d of this.foes(a)){
-     if(d.flying||abs(d.z-z)>a.radius||abs(d.x-at)>.59||hits.includes(d.uid))continue
+     if(d.flying||abs((d.z-az)*dir.x-(d.x-at)*dir.z)>a.radius||abs((d.x-at)*dir.x+(d.z-az)*dir.z)>.59||hits.includes(d.uid))continue
      next.push(d.uid);this.damage(a,d,a.dmg,true)
-     if(d.hp&&!d.structure&&!d.stationary){interrupt(d,.36);bump(d,d.x-side,d.z,1.6)}
+     if(d.hp&&!d.structure&&!d.stationary){interrupt(d,.36);bump(d,d.x-dir.x,d.z-dir.z,1.6)}
     }
     if(step<18)this.after(2/hz,()=>roll(step+1,next))
    }
@@ -264,7 +274,7 @@ export class Battle{
    return
   }
   const enemies=this.foes(a),team=this.allies(a)
-  const line=enemies.filter(t=>t.big||laneOf(t.z)===a.l)
+  const line=this.trio?enemies.filter(t=>abs((t.x-x)*Math.cos(a.angle)-(t.z-z)*Math.sin(a.angle))<1.6):enemies.filter(t=>t.big||laneOf(t.z)===a.l)
   const b=nearest(a,enemies,()=>true)
   const target=nearest(a,line,()=>true)||b
   const area=(p,r,dmg,extra=()=>{})=>{
@@ -284,7 +294,7 @@ export class Battle{
     break
    }
    case 0:
-    for(const d of line)if((d.x-x)*side>=-.15)this.after(.36+abs(d.x-x)*.028,()=>{
+    for(const d of line)if((this.trio?(d.x-x)*Math.sin(a.angle)+(d.z-z)*Math.cos(a.angle):(d.x-x)*side)>=-.15)this.after(.36+abs(d.x-x)*.028,()=>{
      if(!d.hp)return
      this.damage(a,d,460,true);interrupt(d,.65);this.emit('burst',d,{r:.82,tone:a.tone})
     })
@@ -313,7 +323,7 @@ export class Battle{
     break
    case 8:
     if(target){
-     a.x=target.x-.95*side;a.z=target.z;a.running=0;contain(a)
+     a.x=target.x-.95*Math.sign(side);a.z=target.z;a.running=0;contain(a)
      this.emit('dash',{x,z},a);this.damage(a,target,385,true)
     }
     break
@@ -375,6 +385,10 @@ export class Battle{
   }
   if(a.target?.hp&&visible(a.target)&&dist2(a,a.target)<=(this.reach(a,a.target)+.08)**2)return a.target
   if(fixed)return nearest(a,this.all,t=>visible(t)&&!t.structure&&!t.stationary&&dist2(a,t)<=a.range**2)
+  if(this.trio){
+   const sight=max(2.92,a.range+.68)
+   return nearest(a,this.all,t=>visible(t)&&dist2(a,t)<=sight**2)||nearest(a,this.buildings,visible)
+  }
   // Keep the assigned crossing until the unit reaches the far bank. Nearby
   // defenders can pull it off its lane, but distant units cannot kite it home.
   const otherBank=a.side*a.x>1.18
@@ -436,7 +450,7 @@ export class Battle{
     if(i===9&&!b.structure)b.slow=max(b.slow,.55)
     if(i===12&&b.structure&&a.rescue){
      a.rescue=false
-     const victim=this.teams[-a.owner],owner=this.teams[a.owner],stolen=min(1,victim.mana,10-owner.mana)
+     const victim=this.teams[this.trio?b.side:-a.owner],owner=this.teams[a.owner],stolen=min(1,victim.mana,10-owner.mana)
      victim.mana-=stolen;owner.mana+=stolen
      this.emit('steal',a,stolen)
     }
@@ -552,6 +566,14 @@ export class Battle{
    separate(this.all)
   }
   if(this.all.some(t=>!t.hp&&!t.structure))this.all=this.all.filter(t=>t.hp||t.structure)
+  if(this.trio){
+   const alive=this.buildings.filter(b=>b.hp>0)
+   if(alive.length>1&&this.clock>0)return
+   const high=max(0,...alive.map(b=>b.hp)),first=alive.filter(b=>b.hp===high)
+   const winner=first.length===1?first[0].side:0
+   this.result={winner,reason:!winner?'Равенство крепостей':alive.length===1?'Последняя крепость':'Больше здоровья крепости'}
+   this.emit('finish',this.result);return
+  }
   const v=verdict(this.buildings,this.clock,this.overtime)
   if(v?.extend){this.overtime=true;this.clock=60;this.emit('overtime')}
   else if(v){this.result=v;this.emit('finish',v)}

@@ -213,3 +213,12 @@
  :is(.card,.portrait,.draftCard)[data-hero="38"]{animation:oilFlow 3s linear infinite}
  :is(.card,.portrait,.draftCard)[data-hero="38"]:before{animation:shadowBreath 1.9s ease-in-out infinite,oilFlow 4s linear infinite reverse}
 }
+#forts,#observer,.trio #left,.trio #right,.trio #series,.trio #clock span,.spectating :is(#deck,#mana,#ult,#upcoming){display:none}
+.trio #clock{top:3cqh;left:5cqw;transform:none;padding:.55cqh 1.2cqh}
+.trio #timer{border:0}
+.trio #forts{display:grid;position:absolute;right:2cqw;top:3cqh;gap:.68cqh;text-align:right;font:2.55cqh R;text-transform:uppercase}
+#forts div{background:#121737ed;color:#78eaff;border-right:.68cqh solid currentColor;border-radius:.9cqh;padding:.76cqh 1.25cqh}
+#forts [data-side="-1"]{color:#ff8197}
+#forts [data-side="2"]{color:#ffe470}
+#forts b{display:inline-block;min-width:7.7cqh;color:white;font-weight:400}
+.spectating #observer{display:block;position:absolute;bottom:6cqh;left:50%;transform:translateX(-50%);padding:1.6cqh 3cqh;background:#121737ed;border-radius:1.7cqh;color:#ffde77;font:3cqh R}

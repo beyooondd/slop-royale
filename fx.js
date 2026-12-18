@@ -2,7 +2,7 @@ import * as T from 'three'
 import {outageRadius} from './tactics.js'
 import {C,V,TAU,PI,sin,cos,clamp,glow,canvas,paving} from './mesh.js'
 import {blue,red} from './garden.js'
-const real=s=>s===1?blue:red
+const real=s=>s===2?0xffca22:s===1?blue:red
 const height=a=>a.structure?1.9:a.flying?1.65:a.count?.53:.89
 const center=a=>V(a.x,height(a),a.z)
 const mix=(a,b,t)=>a+(b-a)*t
@@ -185,20 +185,22 @@ export function battleEffects(scene,camera,note){
  }
  function zone(a,{life,delay}){
   if(a.i===36){
+   const {x:dx,z:dz}=a.dir,yaw=-Math.atan2(dz,dx)
    for(let j=0;j<5;j++){
     const band=j===1||j===3,r=band?.6:.51
     const o=new T.Mesh(new T.CylinderGeometry(r,r,band?.24:j===2?1.38:.62,16),new T.MeshStandardMaterial({color:band?0x7394bc:0xb05925,metalness:band?.7:0}))
-    o.rotation.x=PI/2
-    add(o,life,t=>{o.position.set(a.x+a.side*6*t,.63+.13*Math.abs(sin(16*t)),a.z+[-1.12,-.79,0,.79,1.12][j]);o.rotation.y=a.side*11*t})
+    const off=[-1.12,-.79,0,.79,1.12][j]
+    o.rotation.set(PI/2,yaw,0,'YXZ')
+    add(o,life,t=>{o.position.set(a.x+dx*6*t-dz*off,.63+.13*Math.abs(sin(16*t)),a.z+dz*6*t+dx*off)})
    }
    const teeth=new T.InstancedMesh(new T.ConeGeometry(.15,.43,6),new T.MeshStandardMaterial({color:0xd9eeff,metalness:.48}),12)
    const peg=new T.Object3D()
    teeth.frustumCulled=false
    add(teeth,life,t=>{
     for(let k=0;k<12;k++){
-     const angle=k*PI/3-a.side*11*t
-     peg.position.set(a.x+a.side*6*t-.72*sin(angle),.63+.13*Math.abs(sin(16*t))+.72*cos(angle),a.z+(k<6?-.79:.79))
-     peg.rotation.z=angle;peg.updateMatrix();teeth.setMatrixAt(k,peg.matrix)
+     const angle=k*PI/3-11*t,u=6*t-.72*sin(angle),v=k<6?-.79:.79
+     peg.position.set(a.x+dx*u-dz*v,.63+.13*Math.abs(sin(16*t))+.72*cos(angle),a.z+dz*u+dx*v)
+     peg.rotation.set(0,yaw,angle,"YXZ");peg.updateMatrix();teeth.setMatrixAt(k,peg.matrix)
     }
     teeth.instanceMatrix.needsUpdate=true
    })
@@ -269,7 +271,7 @@ export function battleEffects(scene,camera,note){
   if(a.i===0){
    const dest=a.side*9
    for(let j=0;j<14;j++){
-    const x=mix(a.x,dest,j/13),z=a.z+.47*cos(j*3)
+    const x=a.trio?a.x+j*.63*sin(a.angle):mix(a.x,dest,j/13),z=a.z+.47*cos(j*3)+(a.trio?j*.63*cos(a.angle):0)
     const sword=new T.Mesh(new T.OctahedronGeometry(1),mat(j%2?0x8af4ff:0xf3ffff))
     sword.scale.set(.098,1.23,.085);sword.rotation.z=-a.side*.76
     add(sword,.97,t=>{

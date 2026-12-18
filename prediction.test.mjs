@@ -31,7 +31,7 @@ test('rewind restores projectile targets, delayed spells, deaths and card rotati
  assert.deepEqual(run(),expected)
 })
 
-for(const count of [2,4])test(count+' players keep moving and converge after delayed casts and a lost sync',async t=>{
+for(const count of [2,3,4])test(count+' players keep moving and converge after delayed casts and a lost sync',async t=>{
  const cache=memoryCache(),tasks=new Map()
  let time=0,id=0,lost=false
  for(const [key,value] of Object.entries({
@@ -55,10 +55,10 @@ for(const count of [2,4])test(count+' players keep moving and converge after del
   t.after(()=>old?Object.defineProperty(globalThis,key,old):delete globalThis[key])
  }
  t.mock.method(Date,'now',()=>time)
- const host=await connectDuel('',0,deck,null,count===4?'teams':'duel')
+ const host=await connectDuel('',0,deck,null,count===4?'teams':count===3?'trio':'duel')
  const clients=[host]
  while(clients.length<count)clients.push(await connectDuel(host.id,0,deck))
- const games=clients.map(()=>new Battle({left:deck,right:deck,partners:count===4?[deck,deck]:null}))
+ const games=clients.map(()=>new Battle({left:deck,right:deck,third:count===3?deck:null,partners:count===4?[deck,deck]:null}))
  let joined=0,corrections=0,maxGap=0
  const last=games.map(()=>0)
  clients.forEach((client,j)=>client.round(0,()=>joined++,assert.fail,[0,0],()=>{},()=>games[j].checkpoint()))
@@ -73,7 +73,10 @@ for(const count of [2,4])test(count+' players keep moving and converge after del
   time=end
   for(const [j,client] of clients.entries()){
    const game=games[j],prior=game.tick
-   if(frame===120)assert(client.command(11,-2.5*client.side,-2.6))
+   if(frame===120){
+    const [x,z]=count!==3?[-2.5*client.side,-2.6]:client.seat===2?[0,-1.7]:[-3*client.side,1]
+    assert(client.command(11,x,z))
+   }
    if(frame===245)assert(client.command(15,0,-2.6))
    client.advance(1/60,(...args)=>game.play(...args),()=>game.step(),()=>corrections++)
    if(prior!==game.tick){

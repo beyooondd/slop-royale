@@ -6,7 +6,7 @@ import {draftPairs} from './bot.js'
 export const protocol=14
 // Keep pending friend requests across battle protocol upgrades.
 export const mailboxVersion=11
-export const seatsFor=mode=>mode==='teams'?[1,2,-1,-2]:[1,-1]
+export const seatsFor=mode=>mode==='teams'?[1,2,-1,-2]:mode==='trio'?[1,-1,2]:[1,-1]
 export const maxTicks=18000
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
 const validDeck=d=>Array.isArray(d)&&d.length===8&&new Set(d).size===8&&d.every(i=>integer(i,0,rank.length-1))
@@ -49,7 +49,7 @@ async function request(cache,body){
  if(op==='create'){
   if(!validDeck(deck))return fail(400,'В колоде должно быть восемь разных карт')
   const mode=body.mode??'duel'
-  if(!['teams','draft','duel'].includes(mode))return fail(400,'Нет такого режима')
+  if(!['teams','draft','duel','trio'].includes(mode))return fail(400,'Нет такого режима')
   const arena=integer(body.arena,0,3)?body.arena:0
   const pairs=mode==='draft'?draftPairs():undefined
   await put('p1',{token,arena,mode,deck,pairs})
@@ -72,6 +72,7 @@ async function request(cache,body){
  if(!host)return fail(404,'Комната не найдена. Проверьте код и адрес игры.')
  if(closed)return fail(410,'Игрок покинул комнату')
  const {mode,arena}=host,seats=seatsFor(mode)
+ if(mode==='trio'&&body.mode!=='trio')await load(2)
  if(mode==='teams'&&body.mode!=='teams')await Promise.all([load(2),load(-2)])
  if(op==='join'||mode==='draft'||!seats.some(n=>players[n]?.token===token)){
   await Promise.all(seats.filter(n=>!players[n]).map(async n=>{players[n]=await get('p'+n)}))
