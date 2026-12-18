@@ -18,7 +18,7 @@ export function combination(){
 
 export function pranks({channel,active,hint,note,hush,scream,silence}){
  const $=id=>document.getElementById(id)
- const toggle=$('prankOpt'),stage=$('stage'),layer=$('prankLayer'),panel=$('prankPanel')
+ const stage=$('stage'),layer=$('prankLayer')
  const combo=combination()
  let timer,last=-1,pending
  function receive(kind){
@@ -33,13 +33,13 @@ export function pranks({channel,active,hint,note,hush,scream,silence}){
   const kind=pending
   pending=undefined
   clearTimeout(timer)
-  if(!toggle.checked||!active()||document.hidden)return
+  if(!active()||document.hidden)return
   show(kind)
  }
  function reset(){
   clearTimeout(timer);combo.reset();pending=undefined;silence()
   stage.classList.remove('flipped')
-  layer.hidden=true;layer.replaceChildren();panel.hidden=true
+  layer.hidden=true;layer.replaceChildren()
  }
  function show(kind){
   if(!active()||document.hidden)return
@@ -90,16 +90,14 @@ export function pranks({channel,active,hint,note,hush,scream,silence}){
  }
  function send(kind){
   if(!active())return
-  panel.hidden=true
   if(kind<0){
    const pool=[0,1,2,3].filter(n=>n!==last)
    kind=pool[Math.floor(Math.random()*pool.length)]
   }
   const duel=channel()
   if(duel){
-   if(!toggle.checked)return hint('Включи розыгрыши в меню 👻')
    const wait=duel.prank(kind)
-   if(wait<0)return hint('Соперник не включил розыгрыши')
+   if(wait<0)return hint('Дождитесь подключения соперника')
    if(wait)return hint('Перезарядка · '+wait+' с')
    hint('Отправлено · '+(kind<4?'Скример':names[kind-4]),1.1)
   }else show(kind)
@@ -107,24 +105,6 @@ export function pranks({channel,active,hint,note,hush,scream,silence}){
  }
  const names=['Переворот','Ошибка','Курсоры','Синий экран','Гуси']
  const keys=['G','H','J','K','L']
- const enable=$('prankSwitch')
- function label(){
-  enable.textContent=toggle.checked?'Розыгрыши включены ✓':'Включить розыгрыши'
-  enable.setAttribute('aria-pressed',String(toggle.checked))
- }
- enable.onclick=()=>{toggle.checked=!toggle.checked;label();if(!toggle.checked)reset()}
- $('prankButton').onclick=()=>{
-  label()
-  enable.hidden=!channel()
-  $('prankMode').textContent=channel()?'Сопернику · раз в 12 с':'Показать себе'
-  panel.hidden=!panel.hidden
- }
- for(const [j,name] of ['Скример',...names].entries()){
-  const b=document.createElement('button')
-  b.innerHTML='<kbd>'+(j?keys[j-1]:'VBNM')+'</kbd>'+name
-  b.onclick=()=>send(j?j+3:-1)
-  panel.append(b)
- }
  window.addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.altKey||e.ctrlKey||!active()||e.target.closest?.('input,textarea,[contenteditable]'))return
   if(e.code==='Escape'){reset();return}
@@ -135,6 +115,5 @@ export function pranks({channel,active,hint,note,hush,scream,silence}){
  window.addEventListener('keyup',e=>combo.up(e.code))
  window.addEventListener('blur',reset)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()})
- document.addEventListener('pointerdown',e=>{if(!e.target.closest('#prankButton,#prankPanel'))panel.hidden=true})
- return {enabled:()=>toggle.checked,receive,placed,reset}
+ return {enabled:()=>true,receive,placed,reset}
 }
