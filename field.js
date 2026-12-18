@@ -110,12 +110,13 @@ export function targeting(scene,models,camera){
   ring.material.color.setHex(col);ring.scale.setScalar(spec.radius?.25:spec.stationary?.62:.46)
   const r=spec.radius||spec.range||.75
   for(const o of [range,wash]){
-   o.scale.setScalar(r)
+   o.position.x=i===36?3*side:0
+   o.scale.set(i===36?3.5:r,r,1)
    o.material.color.setHex(ok?spec.radius?spec.tone:0x48efff:0xff263d)
   }
   text.classList.toggle('bad',!ok)
   const split=spec.count>1&&point.row===6
-  const status=ok?spec.name+' · '+(split?'два моста':spec.radius?'радиус '+spec.radius+' м':spec.stationary?'дальность '+r+' м':'отпусти для призыва'):point.reason
+  const status=ok?spec.name+' · '+(split?'два моста':i===36?'прокат на 6 м':spec.radius?'радиус '+spec.radius+' м':spec.stationary?'дальность '+r+' м':'отпусти для призыва'):point.reason
   if(status!==lastKey||text.textContent!==status)text.textContent=lastKey=status
   const places=spec.radius?[{x,z}]:formation(i,x,z,side)
   preview.children.forEach((m,j)=>{

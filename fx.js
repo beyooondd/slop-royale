@@ -117,6 +117,27 @@ export function battleEffects(scene,camera,note){
   add(trail,delay,()=>{})
  }
  function zone(a,{life,delay}){
+  if(a.i===36){
+   for(let j=0;j<5;j++){
+    const band=j===1||j===3,r=band?.6:.51
+    const o=new T.Mesh(new T.CylinderGeometry(r,r,band?.24:j===2?1.38:.62,16),new T.MeshStandardMaterial({color:band?0x7394bc:0xb05925,metalness:band?.7:0}))
+    o.rotation.x=PI/2
+    add(o,life,t=>{o.position.set(a.x+a.side*6*t,.63+.13*Math.abs(sin(16*t)),a.z+[-1.12,-.79,0,.79,1.12][j]);o.rotation.y=a.side*11*t})
+   }
+   const teeth=new T.InstancedMesh(new T.ConeGeometry(.15,.43,6),new T.MeshStandardMaterial({color:0xd9eeff,metalness:.48}),12)
+   const peg=new T.Object3D()
+   teeth.frustumCulled=false
+   add(teeth,life,t=>{
+    for(let k=0;k<12;k++){
+     const angle=k*PI/3-a.side*11*t
+     peg.position.set(a.x+a.side*6*t-.72*sin(angle),.63+.13*Math.abs(sin(16*t))+.72*cos(angle),a.z+(k<6?-.79:.79))
+     peg.rotation.z=angle;peg.updateMatrix();teeth.setMatrixAt(k,peg.matrix)
+    }
+    teeth.instanceMatrix.needsUpdate=true
+   })
+   for(let k=0;k<6;k++)note(95+k*4,.21,.08,40,'triangle',k*.19)
+   return
+  }
   const ring=new T.Mesh(new T.RingGeometry(.97,1,60),mat(a.tone))
   ring.rotation.x=-PI/2;ring.position.set(a.x,.22,a.z);ring.scale.setScalar(a.radius)
   add(ring,life,t=>ring.material.opacity=clamp((1-t)*4))
@@ -127,7 +148,18 @@ export function battleEffects(scene,camera,note){
    add(box,delay,t=>{box.position.set(a.x+.22*sin(t*7),.28+4*(1-t),a.z);box.rotation.y=t*3})
    add(canopy,delay,t=>{canopy.position.copy(box.position);canopy.position.y+=.6;canopy.material.opacity=clamp(5-5*t)})
   }
-  if([17,27,28].includes(a.i)){
+  if(a.i===35){
+   const frost=new T.Mesh(new T.CircleGeometry(a.radius,48),mat(0x5acfff))
+   frost.rotation.x=-PI/2;frost.position.set(a.x,.2,a.z)
+   add(frost,life,t=>{frost.scale.setScalar(clamp(t*16));frost.material.opacity=.35*clamp((1-t)*5)})
+   for(let j=0;j<6;j++){
+    const angle=j*TAU/6
+    const shard=new T.Mesh(new T.OctahedronGeometry(.22),mat(0xbdffff))
+    shard.position.set(a.x+2.25*cos(angle),.32,a.z+2.25*sin(angle))
+    add(shard,life,t=>{shard.scale.y=3*clamp(t*16)*clamp((1-t)*7);shard.material.opacity=.84*(1-t*t)})
+   }
+  }
+  if([17,27,28,35].includes(a.i)){
    const bits=new T.InstancedMesh(new T.OctahedronGeometry(.056),mat(a.tone),48)
    const temp=new T.Object3D()
    bits.frustumCulled=false
@@ -193,6 +225,24 @@ export function battleEffects(scene,camera,note){
    case 'spell':zone(a,b);note(a.i===15?965:251,.32,.061,76,'triangle');break
    case 'pulse':
     blast(a.x,a.z,a.tone,a.radius)
+    if(a.i===34){
+     rumble=.19
+     note(180,.8,.25,29,'triangle');note(85,1,.16,31,'sine',.085)
+     for(let k=0;k<5;k++){
+      const path=[]
+      for(let j=0;j<=12;j++){
+       const u=j/12,r=k?u*3:0
+       path.push(V(a.x+r*cos(k*1.57)+.38*sin(j*4+k*j),.18+u*10,a.z+r*sin(k*1.57)+.35*sin(5*j)))
+      }
+      const curve=new T.CatmullRomCurve3(path)
+      for(const outer of [true,false]){
+       const bolt=new T.Mesh(new T.TubeGeometry(curve,36,(outer?.27:.115)*(k?.42:1),6,false),mat(outer?0xa35cff:0xffffcd))
+       bolt.material.blending=T.AdditiveBlending
+       add(bolt,.54,t=>bolt.material.opacity=(outer?.42:1)*(1-t*t)*(.72+.28*cos(t*36)))
+      }
+     }
+    }
+    if(a.i===35)for(let k=0;k<5;k++)note(1400+k*280,.55,.045,840,'sine',k*.045)
     if(a.i===15)for(let k=0;k<3;k++)arc({x:a.x+.41*k,z:a.z-1.8,flying:true},a,0xcefbff)
     if(a.i===16){rumble=.13;note(82,.36,.1,32,'triangle')}
     break

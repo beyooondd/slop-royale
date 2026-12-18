@@ -115,7 +115,7 @@ export function controls({stage,view,cards,active,canUse,hover,play,cancel,inspe
   if(/^[1-4]$/.test(e.key))select(hand()[+e.key-1])
   if(e.key==='ArrowRight')cycle(1)
   if(e.key==='ArrowLeft')cycle(-1)
-  if(e.code==='KeyQ'){clear();cast()}
+  if(e.code==='KeyQ'||e.code==='KeyL'){clear();cast()}
  })
  return {clear,get selected(){return selected},get cursor(){return cursor},get dragging(){return !!press?.moved}}
 }

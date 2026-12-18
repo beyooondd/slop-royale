@@ -1,3 +1,5 @@
+import {friends} from './friends.js'
+import {emblem,woodIcon} from './relics.js'
 import {mix} from './sound.js'
 import portraits from './art/portraits.js'
 import portraitSlop from './art/slop.jpg'
@@ -43,7 +45,7 @@ const soundIcon=()=>$('sound').innerHTML=svg('M2 9h4l6-5v16l-6-5H2z'+(settings.m
 soundIcon()
 function note(f,d=.23,amp=.04,end=f,type='sine',delay=0){
  if(!mixer||settings.muted)return
- let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.03)
+ let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(mixer.fx);o.start(t);o.stop(t+d+.03)
 }
 function unlockAudio(){
  if(!ac){
@@ -100,7 +102,7 @@ for(let i=0;i<roster.length;i++){
  let model
  Object.defineProperty(models,i,{get:()=>model??=seeded(317+i,()=>indexed(occlude(hero(i))))})
 }
-const pictures=[...portraits,portraitP,portraitDuo,portraitSlop].map(src=>'url('+src+')')
+const pictures=[...portraits,portraitP,portraitDuo,portraitSlop,emblem(false),emblem(true),woodIcon()].map(src=>'url('+src+')')
 $('left').querySelector('i').style.backgroundImage=pictures[0];$('right').querySelector('i').style.backgroundImage=pictures[1]
 
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
@@ -172,7 +174,9 @@ function resetSeries(){
  points=[0,0];roundNo=0;loot=null;openedAt=-1;training=false
 }
 function hint(msg='',duration=2){$('hint').textContent=msg;hintEnd=tm+duration}
+let social
 function menu(message='',keepInvite=false){
+ social?.close()
  if(draftDeck)forgetDraft()
  const canResume=!!savedDraft()
  $('resumeDraft').hidden=!canResume
@@ -255,7 +259,7 @@ function draft(choices=draftPairs(),submit=null){
    const i=ids[submit&&seatMe<0?k-4:k],slot=document.createElement('span')
    if(i==null)slot.textContent='?'
    else{
-    slot.style.backgroundImage=pictures[i]
+    slot.dataset.rank=rank[i];slot.style.backgroundImage=pictures[i]
     slot.title=roster[i].name
     slot.innerHTML='<em>'+roster[i].cost+'</em>'
     if(k===ids.length-1+(submit&&seatMe<0?4:0))slot.className='dealt'
@@ -281,7 +285,7 @@ function draft(choices=draftPairs(),submit=null){
   details.querySelector('button').onclick=()=>details.hidden=true
   for(const [pos,i] of choices[n].entries()){
    const h=roster[i],b=document.createElement('button')
-   b.className='draftCard'
+   b.className='draftCard';b.dataset.rank=rank[i]
    b.style.setProperty('--rim',rarityColor[rank[i]])
    b.setAttribute('aria-label',h.name+', '+h.cost+' энергии. '+h.info)
    b.title=h.info
@@ -365,7 +369,7 @@ async function prepareDraft(channel,picks,attempt=0){
  }
 }
 let joining=0
-async function findGame(code,saved=null){
+async function findGame(code,saved=null,friend=null){
  if(waiting)return
  const nonce=++joining
  waiting=true
@@ -381,6 +385,7 @@ async function findGame(code,saved=null){
   saved=channel.resume
   if(saved){points=saved.points;roundNo=saved.round}
   if(seatMe===1){
+   social?.created(duel,friend)
    $('inviteCode').textContent=duel.id.toUpperCase()
    $('shareBox').hidden=false;$('copyRoom').textContent=filePlay?'Копировать код':'Копировать ссылку'
   }
@@ -502,7 +507,7 @@ function finishRound(dif,description,welcome=false){
     const copies=prize.copies?'+'+prize.copies+' '+['','карта','карты','карты'][prize.copies]:''
     const details=[copies,prize.gain?prize.label+' +'+prize.gain+'%':''].filter(Boolean).join(' · ')
     text.innerHTML='<span class="prizeFace"></span><span class="prizeName">'+roster[prize.i].name+'<b>'+(prize.isNew?'Новый герой!':copies)+'</b><small>'+(prize.isNew?details:prize.gain?prize.label+' +'+prize.gain+'%':'')+(prize.saved?'':' • До закрытия игры')+'</small></span>'
-    text.firstChild.style.backgroundImage=pictures[prize.i]
+    text.firstChild.dataset.rank=rank[prize.i];text.firstChild.style.backgroundImage=pictures[prize.i]
     text.firstChild.style.borderColor=rarityColor[rank[prize.i]]
     text.querySelector('.prizeName').insertAdjacentHTML('afterbegin',badge(prize.i))
    }
@@ -613,6 +618,7 @@ const cards=roster.map((h,i)=>{
 const myTeam=()=>game.teams[seatMe]
 function renderHand(replaced=-1){
  const next=myTeam().deck[4]
+ $('upcoming').dataset.rank=rank[next]
  $('upcoming').style.backgroundImage=pictures[next]
  $('upcoming').textContent=roster[next].name
  const els=game.hand(seatMe).map((i,n)=>{
@@ -639,7 +645,7 @@ function onBattle(type,a,b){
   if(a.owner===seatMe){renderHand(a.i);note(392,.22,.058,784)}
   return
  }
- if(type==='double')hint('Двойная энергия!',2)
+
  if(type==='overtime'){hint('Овертайм · до первой башни · ×3',3);note(392,.64,.06,784)}
  if(type==='death'&&a.structure&&!a.big)hint(a.side===sideMe?'Башня потеряна':'Путь за мост открыт!',1.6)
  if(type==='ult'){
@@ -650,7 +656,12 @@ function onBattle(type,a,b){
  if(type==='resume')dial.hide()
  effects.event(type,a,b)
 }
+let announced=false,previousSecond=181
+hud.insertAdjacentHTML('beforeend','<div id="rushEdges"></div><div id="rushCall">ПОСЛЕДНЯЯ МИНУТА<small></small></div>')
 function init(){
+ social?.close()
+ announced=false;previousSecond=181
+ hud.classList.remove('lastMinute','countdown','announce')
  r.shadowMap.enabled=!compact
  if(!roundNo)firstMap=mapIndex
  training||=!duel&&practiceMode.active
@@ -790,7 +801,7 @@ function refresh(dt){
  if(bigButton.dataset.hero!=idx){
   bigButton.dataset.hero=idx;bigButton.querySelector('i').hidden=!hero
   bigButton.querySelector('i').style.backgroundImage=pictures[idx]||'none'
-  bigButton.title=hero?hero.name+' — '+hero.skill+' (Q)':'Сначала призовите героя с ультой'
+  bigButton.title=hero?hero.name+' — '+hero.skill+' (L или Q)':'Сначала призовите героя с ультой'
  }
  bigButton.style.setProperty('--q',amount+'%')
  const state=!hero?'empty':ready?'charged':''
@@ -801,6 +812,21 @@ function refresh(dt){
  if($('timer').dataset.phase!==phase)$('timer').dataset.phase=phase
  const ct=Math.ceil(game.clock),display=Math.floor(ct/60)+':'+String(ct%60).padStart(2,'0')
  if($('timer').textContent!==display)$('timer').textContent=display
+ if(playing&&ct!==previousSecond){
+  previousSecond=ct
+  hud.classList.toggle('lastMinute',ct<=60)
+  hud.classList.toggle('countdown',ct<=10)
+  if(ct<=60&&!game.overtime&&!announced){
+   announced=true
+   if(ct>=57){
+    $('rushCall').querySelector('small').textContent=game.rush?'ХАОС  ×2':'ЭНЕРГИЯ  ×2'
+    hud.classList.add('announce')
+    note(155,.7,.21,36,'triangle')
+    for(const [k,f] of [220,330,440].entries())note(f,.82,.098,f*1.008,'triangle',k*.12)
+   }
+  }
+  if(ct>0&&ct<=10)note(ct<=3?1175:880,.17,.095,690)
+ }
  for(const side of [1,-1]){
   const n=game.buildings.filter(a=>a.side===side&&a.hp).length,score=$(side===sideMe?'us':'them')
   if(score.dataset.n!=n){score.innerHTML=side===sideMe?keep+n:n+keep;score.dataset.n=n}
@@ -850,7 +876,7 @@ function galleryView(i){
  modal.hidden=false;modal.className='show';hud.hidden=true
  let h=duel?roster[i]:bank.values(i)
  studio.add(models[i]);halo.material.color.set(h.tone);studio.background=C(0x0d1529)
- modal.innerHTML='<div class="panel"><div id="tabs">'+pictures.map((src,j)=>'<button aria-label="'+roster[j].name+'" style="background-image:'+src+';'+(j===i?'border-color:#ffe295':'')+'"></button>').join('')+'</div><small>'+h.job+'　 •　'+h.cost+' энергии</small>'+badge(i)+'<h1>'+h.name+'</h1><p>'+(h.radius?'Радиус '+h.radius:'Здоровье '+h.hp)+'　　 Урон　'+h.dmg+'</p>'+(h.bonus&&Object.values(h.bonus).some(Boolean)?'<p class="boost">Здоровье +'+h.bonus.hp+'% · Атака +'+h.bonus.dmg+'% · Заряд +'+h.bonus.charge+'%</p>':'')+'<small>'+h.skill+'</small><p>'+h.info+'</p><button class="action" id="attack">Показать атаку</button><p style="text-align:center;font-size:1.64cqh">Потяните за модель, чтобы повернуть</p></div><button class="round">×</button>'
+ modal.innerHTML='<div class="panel"><div id="tabs">'+pictures.map((src,j)=>'<button data-rank="'+rank[j]+'" aria-label="'+roster[j].name+'" style="background-image:'+src+';'+(j===i?'border-color:#ffe295':'')+'"></button>').join('')+'</div><small>'+h.job+'　 •　'+h.cost+' энергии</small>'+badge(i)+'<h1>'+h.name+'</h1><p>'+(h.radius?'Радиус '+h.radius:'Здоровье '+h.hp)+'　　 Урон　'+h.dmg+'</p>'+(h.bonus&&Object.values(h.bonus).some(Boolean)?'<p class="boost">Здоровье +'+h.bonus.hp+'% · Атака +'+h.bonus.dmg+'% · Заряд +'+h.bonus.charge+'%</p>':'')+'<small>'+h.skill+'</small><p>'+h.info+'</p><button class="action" id="attack">Показать атаку</button><p style="text-align:center;font-size:1.64cqh">Потяните за модель, чтобы повернуть</p></div><button class="round">×</button>'
  modal.querySelector('.round').onclick=close
  ;[...$('tabs').children].forEach((el,j)=>el.onclick=()=>galleryView(j))
  $('attack').onclick=()=>{trial=1;note(420,.44,.06,73,'triangle')}
@@ -858,7 +884,7 @@ function galleryView(i){
 $('gallery').onclick=()=>{if(!game.stop&&!duel)galleryView(lineup[0])}
 $('logo').onclick=()=>{playing=true;hint('');note(622,.27,.046,986)}
 $('pause').onclick=()=>dialog(duel?formatName():'Пауза',duel?'В сетевом бою время не останавливается. При выходе дуэль завершится.':titles[mapIndex]+' · '+mode.name)
-$('help').onclick=()=>dialog('Как играть','Перетащи карту или нажми 1–4 и укажи место. Зелёная сетка — доступная земля. Отпусти карту вне поля для отмены. После четырёх ходов можно поставить второго такого же героя.<br><br>Котов можно разделить по мостам. Голуби летят над рекой. Вор и Хомяк идут к постройкам. Молния над бойцом или Q — ульта. Между ультами 3,4 с.<br><br>Разрушь боковую башню, чтобы открыть высадку за мостом. Снос главной даёт победу. Последняя минута ×2 энергии. При равенстве башен ещё минута ×3 до первой потери, затем сравнение слабейших башен.')
+$('help').onclick=()=>dialog('Как играть','Перетащи карту или нажми 1–4 и укажи место. Зелёная сетка — доступная земля. Отпусти карту вне поля для отмены. После четырёх ходов можно поставить второго такого же героя.<br><br>Котов можно разделить по мостам. Голуби летят над рекой. Вор и Хомяк идут к постройкам. Молния над бойцом или L / Q — ульта. Между ультами 3,4 с.<br><br>Разрушь боковую башню, чтобы открыть высадку за мостом. Снос главной даёт победу. Последняя минута ×2 энергии. При равенстве башен ещё минута ×3 до первой потери, затем сравнение слабейших башен.')
 let last=0,lastRead=-1,lastShadow=-1,lastHome=-1
 function flipStats(){$('metrics').hidden=!$('metrics').hidden;lastRead=-1}
 window.addEventListener('keydown',e=>{if(e.key==='F3'&&!e.repeat){e.preventDefault();flipStats()}})
@@ -881,6 +907,7 @@ function renderFrame(scene,camera){
 function frame(now){
  if(r.getContext().isContextLost())return
  let dt=min(.12,(now-last)/1000);last=now;if((home||!game?.stop)&&!practiceMode.open)tm+=dt
+ mixer?.phase(!playing||home||done?'home':document.hidden||!duel&&(!modal.hidden||practiceMode.open||album.active)?'pause':game.overtime||game.clock<=60?'last':'battle')
  if(album.active){
  renderFrame(...album.draw(tm,dt,$('stage').clientWidth/$('stage').clientHeight))
  }else if(home){
@@ -942,5 +969,9 @@ function openInvite(){
  }else $('roomStatus').textContent='В этой вкладке остался незавершённый матч.'
 }
 window.addEventListener('hashchange',openInvite)
-menu('',true);openInvite();frame(performance.now());$('loading').hidden=true
+menu('',true);openInvite()
+social=friends({names:roomNames,available:()=>home&&!waiting&&!album.active&&$('draft').hidden,
+ host:(mode,id)=>{roomPage();selectNetMode(mode);findGame('',null,id)},
+ join:id=>{roomPage();findGame(id)}})
+frame(performance.now());$('loading').hidden=true
 }

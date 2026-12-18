@@ -1,3 +1,4 @@
+import {conductor} from './music.js'
 // Original eight-bar loop. Wrap tails into the start so the seam is silent.
 export function score(ac){
  const rate=24000,beat=.75,n=rate*beat*32
@@ -33,7 +34,9 @@ export function mix(ac,settings){
  limiter.threshold.value=-12;limiter.ratio.value=7;limiter.attack.value=.005;limiter.release.value=.19
  fx.connect(master);music.connect(duck).connect(master);master.connect(limiter).connect(ac.destination)
  const loop=ac.createBufferSource()
- loop.buffer=score(ac);loop.loop=true;loop.connect(music);loop.start()
+ loop.buffer=score(ac);loop.loop=true;const home=ac.createGain()
+ loop.connect(home).connect(music);loop.start()
+ const phase=conductor(ac,music,home)
  const noise=ac.createBuffer(1,Math.floor(ac.sampleRate*.83),ac.sampleRate)
  const data=noise.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
@@ -79,5 +82,5 @@ export function mix(ac,settings){
   source.connect(filter).connect(gain).connect(pan).connect(fx)
   source.start(now,Math.random()*(.81-duration),duration)
  }
- return {levels,fx,event}
+ return {levels,fx,event,phase}
 }

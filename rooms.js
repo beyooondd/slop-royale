@@ -1,8 +1,9 @@
+import {mailbox} from './mailbox.js'
 // One immutable deck and one append-only command stream per player and round.
 // Coordinates are hundredths of a world unit. Positive uid means 'cast this unit'.
 import {rank} from './loot.js'
 import {draftPairs} from './bot.js'
-export const protocol=9
+export const protocol=10
 export const seatsFor=mode=>mode==='teams'?[1,2,-1,-2]:[1,-1]
 export const maxTicks=18000
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
@@ -28,6 +29,7 @@ export function randomId(bytes){
 // a distinct stream, so gameplay writes never wait for unrelated players.
 const admissions=new Map()
 export async function roomRequest(cache,body){
+ if(body?.op==='social'&&body.protocol===protocol)return mailbox(cache,body)
  if(body?.op!=='join')return request(cache,body)
  const id=body.id
  const next=(admissions.get(id)||Promise.resolve()).catch(()=>{}).then(()=>request(cache,body))

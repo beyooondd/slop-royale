@@ -11,7 +11,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
  const $=id=>document.getElementById(id),root=$('album'),clones=[]
  let page=0,filter=0
  let selected=0,model,placing=false,angle,attack=0,pointer
- const order=[33,32,30,...pictures.map((_,i)=>i).filter(i=>![30,32,33].includes(i))]
+ const order=[34,35,36,33,32,30,...pictures.map((_,i)=>i).filter(i=>![30,32,33,34,35,36].includes(i))]
  const ready=h=>h.owned&&h.need&&h.copies>=h.need
  function notify(){
   $('albumBtn').querySelector('i').hidden=!bank.welcome&&!pictures.some((_,i)=>ready(bank.values(i)))
@@ -40,7 +40,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
     <p>Один сундук за три победы в серии. Шанс получить лазурный — 57%, магический — 33%, легендарный — 10%.</p>
     <table><tr><th>Герой</th>${rarity.slice(0,3).map(r=>'<th>'+r+'</th>').join('')}</tr>
     ${chances.map((row,j)=>'<tr><td>'+boxes[j]+'</td>'+row.map(n=>'<td>'+n+'%</td>').join('')+'</tr>').join('')}</table>
-    <p>Ван Лин · Небесная карта · 0,01% за победный сундук любого типа. В стартовом сундуке и гарантии его нет. Таблица действует для остальных 99,99%.</p><p>В каждой редкости сначала выпадают новые герои. После двух повторов гарантирован новый герой из оставшихся. В стартовом сундуке тоже есть эта гарантия.</p>
+    <p>Ван Лин · Небесная карта · 0,01% за победный сундук любого типа. В стартовом сундуке и гарантии его нет. Молния, Фриз и Бревно открыты сразу. До максимального уровня у Молнии есть шанс 8% в легендарном сундуке после проверки Ван Лина и гарантии нового героя. Для остальных наград действует таблица.</p><p>В каждой редкости сначала выпадают новые герои. После двух повторов гарантирован новый герой из оставшихся. В стартовом сундуке тоже есть эта гарантия.</p>
     <p>В сундуке 1, 2 или 3 карты героя. Первая открывает его, остальные идут на прокачку до ${maxLevel} уровня. Уровень даёт +4% к базовому здоровью и урону. В дуэлях уровни и бонусы отключены.</p>
     <button class="chunk sky">ПОНЯТНО</button></div>
    </div>`

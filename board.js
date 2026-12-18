@@ -20,7 +20,7 @@ export function placement(game,side,i,x,z){
  if(!card||!Number.isFinite(x)||!Number.isFinite(z))return {ok:false,reason:'Выберите карту'}
  if(card.radius){
   const ok=Math.abs(x)<=9.84&&Math.abs(z-middle)<4.18
-  return {x:clamp(x,-9.6,9.6),z:clamp(z,-4.36,3.65),ok,reason:ok?'':'Верните прицел на арену'}
+  return {x:i===36?side*clamp(x*side,-9.6,3.6):clamp(x,-9.6,9.6),z:clamp(z,-4.36,3.65),ok,reason:ok?'':'Верните прицел на арену'}
  }
  const col=Math.round((Math.abs(x)-1.62)/tile),row=Math.round((z-middle)/tile)+6
  const own=side*x<0

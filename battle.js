@@ -188,8 +188,22 @@ export class Battle{
  }
  spell(side,i,x,z,spec,owner=side){
   const a={...spec,i,side,owner,x,z}
-  const delay=i===16?.8:i===29?1.6:.1
-  const life=({17:3.35,27:1.55,28:5})[i]||delay+.3
+  if(i===36){
+   this.emit('spell',a,{life:1.2,delay:0})
+   // A fresh hit list per step keeps rollback checkpoints immutable.
+   const roll=(step,hits)=>{
+    const at=x+side*step/3,next=hits.slice()
+    for(const d of this.foes(a)){
+     if(d.flying||abs(d.z-z)>a.radius||abs(d.x-at)>.59||hits.includes(d.uid))continue
+     next.push(d.uid);this.damage(a,d,a.dmg,true)
+     if(d.hp&&!d.structure&&!d.stationary){interrupt(d,.36);bump(d,d.x-side,d.z,1.6)}
+    }
+    if(step<18)this.after(2/hz,()=>roll(step+1,next))
+   }
+   roll(0,[]);return
+  }
+  const delay=i===34?.55:i===16?.8:i===29?1.6:.1
+  const life=({35:3.1,17:3.35,27:1.55,28:5})[i]||delay+.3
   this.emit('spell',a,{life,delay})
   const pulses=({17:4,27:15,28:25})[i]||1
   for(let j=0;j<pulses;j++)this.after(delay+j*(i===17?1:i===28?.2:.1),()=>{
@@ -201,6 +215,8 @@ export class Battle{
    if(tick)this.emit('pulse',a)
    for(const d of this.foes(a))if(dist2(a,d)<=a.radius**2){
     if(tick)this.damage(a,d,a.dmg,true)
+    if(i===35)interrupt(d,3)
+    if(i===34)interrupt(d,.6)
     if(i===15)interrupt(d,.85)
     if(i===16||i===29)bump(d,x,z,.89)
     if(i===17)d.slow=max(d.slow,1.2)
