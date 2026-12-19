@@ -51,7 +51,7 @@ export function battleEffects(scene,camera,note){
   el.className='floatNum '+style;el.textContent=text
   document.getElementById('numbers').append(el)
   const status=style==='offline'||style==='reboot'||style==='complaint'
-  labels.push({x:status?a.x:a.x+.24*side,y:height(a)+(status?1.51:.36),z:a.z,t:0,el})
+  labels.push({x:status?a.x:a.x+.24*side,y:height(a)+(style==='heal'?1:status?1.51:.36),z:a.z,t:0,el})
  }
  function halo(x,y,z,tone,size,duration,opacity=1){
   const o=glow(scene,tone,x,y,z,size,opacity)
@@ -143,6 +143,19 @@ export function battleEffects(scene,camera,note){
   note(783,.18,.026,952,'sine',.68)
  }
  function shot(a,b,duration){
+  if(a.i===47){
+   const start=center(a),end=V()
+   for(let j=0;j<4;j++){
+    const drop=new T.Mesh(new T.SphereGeometry(j?.077:.166,12,8),mat(j%2?0xffbe6e:0x682909))
+    add(drop,duration,t=>{
+     const u=clamp(t-j*.078)
+     drop.position.lerpVectors(start,end.set(b.x,height(b),b.z),u)
+     drop.position.y+=sin(PI*u)*(.58+j*.044)
+     drop.lookAt(end);drop.scale.z=1.55
+    })
+   }
+   note(280,.14,.037,91,'triangle');return
+  }
   if(a.i===38){
    const start=center(a),end=V(),core=new T.Mesh(new T.SphereGeometry(.182,14,10),mat(0x05010a))
    const aura=glow(scene,0x972dff,0,0,0,1.52,1.46)
@@ -483,6 +496,7 @@ export function battleEffects(scene,camera,note){
     note(655,.115,.021,166,'triangle')
     break
    case 'attack':
+    if(a.i===48)note(820,.24,.028,1228,'sine')
     if(b.travel)shot(a,b.target,b.travel)
     else if(!a.stationary&&a.i!==24)slash(a)
     if(a.i===42)note(860,.145,.035,155,'triangle')
@@ -497,6 +511,9 @@ export function battleEffects(scene,camera,note){
     if(a.structure)note(92,.45,.12,34,'triangle')
     break
    case 'steal':if(b>.5)label(a,'+'+Math.round(b)+' ⚡','charge');break
+   case 'coffee':
+    sparks(a,0x964520,.72,.36,9);sparks(a,0xffd68a,.54,.31,5)
+    note(105+b*25,.09,.04,322,'sine');break
    case 'heal':label(a,'+'+Math.ceil(b),'heal');halo(a.x,1,a.z,0x78ff98,1.57,.37);break
    case 'undertow':arc(a,b,0x71fff2,.45,false);break
    case 'beam':arc(a,b,0xff4030,.34,false);break

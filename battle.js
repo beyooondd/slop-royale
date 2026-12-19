@@ -91,7 +91,7 @@ export class Battle{
  energyRate(){return this.double?.92:max(this.rush?2:1,tempo(this.clock,this.overtime))*.46}
  after(seconds,go){this.events.push({at:this.elapsed+max(1,round(seconds*hz)),go})}
  allies(a){return this.all.filter(t=>t.hp&&t.side===a.side&&!t.structure)}
- foes(a){return this.all.filter(t=>t.hp&&t.side!==a.side)}
+ foes(a){return this.all.filter(t=>t.hp&&!t.veil&&t.side!==a.side)}
  record(a){return this.teams[a.owner??a.side]?.stats[a.source??a.i]}
  check(owner,i,x,z,uid=0){
   const side=this.trio?owner:Math.sign(owner)
@@ -149,7 +149,7 @@ export class Battle{
   return a
  }
  damage(a,b,n,skill=false,reflected=false){
-  if(!b.hp||!n||b.side===1&&this.practice?.safe)return
+  if(!b.hp||b.veil||!n||b.side===1&&this.practice?.safe)return
   if(!skill&&a.sad>0)n*=.75
   const cap=b.structure&&skill?(a.radius?.3:.4):1
   const raw=a.i===44?n:n*cap*(b.ward>0?.55:1),before=b.hp,armor=b.barrier
@@ -285,13 +285,15 @@ export class Battle{
    if(stun)interrupt(b,stun)
    visited.add(b);prev=b
    if(!stun)n*=.75
-   b=nearest(prev,this.all,t=>t.side!==a.side&&!visited.has(t)&&dist2(prev,t)<2.14**2)
+   b=nearest(prev,this.all,t=>!t.veil&&t.side!==a.side&&!visited.has(t)&&dist2(prev,t)<2.14**2)
   }
  }
  ult(a){
   a.q=0;a.cast=1;a.swing=0;a.epoch++
   this.emit('ult',a)
   const {x,z,i,side}=a
+  if(i===47){a.overdrive=4;a.cd=0;return}
+  if(i===48){a.veil=4*hz;a.cd=0;return}
   if(i===6){
    a.cd=0;this.stop={actor:a,ticks:0,age:0}
    return
@@ -391,7 +393,7 @@ export class Battle{
   if(a.structure&&!a.awake)return
   const fixed=a.structure||a.stationary
   const canSee=canHitAir(a.i)||a.structure
-  const visible=t=>t.side!==a.side&&(!t.flying||canSee)&&(!a.siege||t.structure||t.stationary)
+  const visible=t=>!t.veil&&t.side!==a.side&&(!t.flying||canSee)&&(!a.siege||t.structure||t.stationary)
   if(!fixed&&!a.siege){
    const goose=nearest(a,this.all,t=>visible(t)&&t.taunt>0&&!t.deploy&&dist2(a,t)<2.65**2)
    if(goose)return goose
@@ -448,10 +450,10 @@ export class Battle{
   const epoch=a.epoch
   const windup=a.structure?.085:ranged?.135:jumping?.29:.19
   const release=()=>{
-   if(!a.hp||a.epoch!==epoch||!b.hp||!ranged&&dist2(a,b)>(this.reach(a,b)+.57)**2)return
+   if(!a.hp||a.epoch!==epoch||!b.hp||b.veil||!ranged&&dist2(a,b)>(this.reach(a,b)+.57)**2)return
    const travel=ranged&&i!==25&&i!==24?min(.37,.086+distance(a,b)*.049):0
    const strike=()=>{
-    if(!b.hp)return
+    if(!b.hp||b.veil)return
     a.hits++
     const third=a.hits%3===0
     const amount=a.dmg*(this.stop?1.35:1)*bonus*(i===0&&third?1.6:1)
@@ -469,6 +471,10 @@ export class Battle{
      return
     }
     this.damage(a,b,amount)
+    if(i===47&&b.hp&&!b.stationary&&!b.structure){
+     b.coffee=min(5,(b.coffee||0)+1);b.coffeeTicks=3*hz
+     this.emit('coffee',b,b.coffee)
+    }
     if(i===39){
      // Replace the array so a rollback keeps exactly the active puddles.
      const pool={x:b.x,z:b.z,side:a.side,start:this.elapsed}
@@ -504,6 +510,7 @@ export class Battle{
      this.emit('whine',a,{radius:whineRadius})
     }
    }
+   if(i===48)for(const ally of this.allies(a))this.heal(a,ally,95)
    this.emit('attack',a,{target:b,travel})
    if(travel)this.after(travel,strike)
    else strike()
@@ -520,6 +527,8 @@ export class Battle{
    if(!a.deploy)this.emit('land',a)
    return
   }
+  if(a.veil>0)a.veil--
+  if(a.coffeeTicks>0&&!--a.coffeeTicks)a.coffee=0
   if(a.mirror>0)a.mirror=max(0,a.mirror-dt)
   a.slow=max(0,a.slow-dt);a.stun=max(0,a.stun-dt)
   if(!a.structure){
@@ -542,8 +551,8 @@ export class Battle{
    if(a.cycle===1)this.emit('boost',a)
    if(a.cycle===3*hz+1)this.emit('fatigue',a)
   }
-  if(a.stun||(!this.stop&&a.cast>.48))return
-  const pace=(a.slow?.5:1)*(a.overdrive?2:a.dance?1+a.boost:a.haste?1.33:1)
+  if(a.stun||(!this.stop&&a.cast>.48&&a.i!==48&&a.i!==47))return
+  const pace=(1-.12*(a.coffee||0))*(a.slow?.5:1)*(a.overdrive?2:a.dance?1+a.boost:a.haste?1.33:1)
   const speed=pace*(a.i===40?cycleSpeed(a.cycle):1)
   a.cd-=dt*speed
   if(a.i===10&&(a.healIn-=dt)<=0){

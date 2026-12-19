@@ -25,7 +25,7 @@ export const decks=[
  {name:'Бездна',ids:[30,3,11,43,25,27,6,19]}
 ]
 export function draftPairs(rand=Math.random){
- const pool=[[11,13,2,7,20,30],[3,24,5,1,9,42,37,41],[12,22,29],[15,16,27,17,34,35,36,44,45,46],[18,25,26],[8,6,10,38,40],[4,21,39],[14,19,23,28,33,43]]
+ const pool=[[11,13,2,7,20,30],[3,24,5,1,9,42,47,37,41],[12,22,29],[15,16,27,17,34,35,36,44,45,46],[18,25,26],[8,6,10,38,40],[4,48,21,39],[14,19,23,28,33,43]]
  return pool.map(group=>{
   const a=group.splice(Math.floor(rand()*group.length),1)[0]
   return [a,group[Math.floor(rand()*group.length)]]
@@ -35,6 +35,8 @@ function skillScore(a,foes,team){
  const near=r=>foes.filter(t=>dist2(t,a)<r*r).length
  const hurt=a.hp/a.maxhp
  switch(a.i){
+  case 48:return near(4)+(hurt<.6?3:0)
+  case 47:return near(4)*2
   case 42:return near(4)*2
   case 38:return near(4)*1.6
   case 37:return foes.filter(t=>inOutage(a,t)).length*2
@@ -50,7 +52,7 @@ function skillScore(a,foes,team){
 }
 export function decide(game,side,mode,rand){
  const team=game.teams[side],mana=team.mana,own=[],foes=[]
- for(const a of game.all)if(a.hp)(a.side===side?own:foes).push(a)
+ for(const a of game.all)if(a.hp&&(!a.veil||a.side===side))(a.side===side?own:foes).push(a)
  const enemies=foes.filter(t=>!t.structure)
  const friends=own.filter(t=>!t.structure)
  const options=[]

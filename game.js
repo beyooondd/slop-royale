@@ -645,6 +645,7 @@ function renderHand(replaced=-1){
 }
 function onBattle(type,a,b){
  if(duel?.recovering)return
+ if(a?.veil&&a.side!==(game.trio?seatMe:sideMe)&&(type==='attack'||type==='heal'))return
  if(duel?.replaying&&!(duel.newAction&&(type==='spell'||type==='ult')))return
  mixer?.event(type,a,b,sideMe)
  if(type==='spawn'){squad.spawn(a);return}

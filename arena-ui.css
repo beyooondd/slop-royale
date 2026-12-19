@@ -364,3 +364,9 @@
 #cup .cupRules [aria-pressed=true]{background:linear-gradient(#b14eff,#7225b8);box-shadow:inset 0 0 0 .36cqh #f4c2ff}
 #cup header small{text-align:right;font-size:2.1cqh}
 .cupGate{gap:2cqh}
+.floatNum.heal{color:#74ff91;text-shadow:0 0 .45em #18e872,0 .12em #053129;-webkit-text-stroke:.13em #053727}
+.floatNum.heal:before,.floatNum.heal:after{content:'+';position:absolute;color:#52ff86;font-size:.81em;left:-.74em;top:-.48em}
+.floatNum.heal:after{left:100%;top:.6em;font-size:.65em}
+#book #shelf .portrait[data-hero="48"] b{font-size:min(.94cqw,1.56cqh)}
+#book #picks .portrait[data-hero="48"] b,#deck .card[data-hero="48"]>span{font-size:min(.68cqw,1.16cqh)}
+#heroSheet:has(.heroName) .heroName{flex-wrap:wrap}

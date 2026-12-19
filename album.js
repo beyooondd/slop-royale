@@ -10,7 +10,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
  const $=id=>document.getElementById(id),root=$('album'),clones=[]
  let page=0,filter=0,tier=-1
  let selected=0,model,placing=false,angle,attack=0,pointer
- const featured=[46,44,45,43,42,6,38,34,41,39,40,37,35,36,33,30]
+ const featured=[47,48,46,44,45,43,42,6,38,34,41,39,40,37,35,36,33,30]
  const original=[...featured,...activeIds.filter(i=>!featured.includes(i))]
  let order=original
  const ready=h=>h.owned&&h.need&&h.copies>=h.need

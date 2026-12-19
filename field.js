@@ -302,6 +302,11 @@ export function squadView(scene,models,camera,fire){
   const placed=[]
   for(const [a,v] of members){
    if(!a.hp){remove(a);continue}
+   if(a.i===48){
+    const hidden=!!a.veil&&a.side!==(game.trio?owner:side)
+    v.root.visible=!hidden;v.tag.hidden=hidden;v.body.visible=!a.veil
+    if(hidden)continue
+   }
    let y=floorHeight(a.x,a.z,map)
    let top=a.big?3.08:2.47
    v.root.position.set(a.x,y,a.z)
@@ -316,6 +321,8 @@ export function squadView(scene,models,camera,fire){
     v.tag.classList.toggle('sad',a.sad>0)
     v.tag.classList.toggle('dazed',a.stun>0)
     v.tag.classList.toggle('frost',a.slow>0)
+    if(a.veil)text+=' · '+Math.ceil(a.veil/30)+'с'
+    if(a.coffee)text+=' −'+a.coffee*12+'%'
     if(a.barrier>0)text+=' +'+Math.ceil(a.barrier)
     if(a.stationary)text+=' · '+Math.ceil(a.lifetime)+'с'
     if(a.count&&!shield)text=''
