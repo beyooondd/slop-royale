@@ -1,7 +1,7 @@
 import {canCast} from './tactics.js'
 const key='slop.album.v2',legacy='slop.rewards.v1'
 export const celestialChance=1/10000
-export const rank=[3,0,1,0,1,1,2,0,1,0,1,1,2,0,0,0,1,1,0,0,1,0,1,0,2,1,0,1,0,1,2,1,-1,1,3,2,1,2,4,1,2,1],rarity=['Обычная','Редкая','Мифическая','Небесная','Ультрамифическая']
+export const rank=[3,0,1,0,1,1,4,0,1,0,1,1,2,0,0,0,1,1,0,0,1,0,1,0,2,1,0,1,0,1,2,-1,-1,1,3,2,1,2,4,1,2,1,4],rarity=['Обычная','Редкая','Мифическая','Небесная','Абсолютная']
 export const activeIds=rank.flatMap((r,i)=>r<0?[]:[i])
 export const chances=[[70,25,5],[40,45,15],[15,45,40]]
 export const boxes=['Лазурный','Магический','Легендарный']
@@ -20,7 +20,7 @@ export function treasury(heroes){
     const val=row?.bonus?.[k]??old?.[i]?.[k]
     bonus[k]=integer(val,0,25)?val:0
    }
-   const owned=[2,5,8,9,12,14,17,18,20,22,23,26,28,30,31,33,34,35,36,37,38,39,40,41].includes(i)||starter.includes(i)||Object.values(bonus).some(Boolean)||row?.owned===true
+   const owned=[2,5,8,9,12,14,17,18,20,22,23,26,28,30,42,33,34,35,36,37,38,39,40,41].includes(i)||starter.includes(i)||Object.values(bonus).some(Boolean)||row?.owned===true
    return {owned,level:owned&&integer(row?.level,1,maxLevel)?row.level:1,copies:owned&&integer(row?.copies,0,1e6)?row.copies:0,bonus}
   })
   const valid=deck=>Array.isArray(deck)&&[4,8].includes(deck.length)&&new Set(deck).size===deck.length&&deck.every(i=>integer(i,0,heroes.length-1)&&rows[i].owned)
@@ -28,7 +28,10 @@ export function treasury(heroes){
   const decks=[starter,[7,21,9,15,20,26,16,12],[22,19,3,14,11,28,18,17]].map((fallback,n)=>{
    const saved=data?.decks?.[n]??(n===active?data?.deck:null)
    // Replace only the removed slot with an owned starter outside this deck.
-   const deck=Array.isArray(saved)?saved.map(i=>rank[i]<0?starter.find(id=>!saved.includes(id)):i):null
+   const deck=Array.isArray(saved)?saved.slice():null
+   deck?.forEach((i,k)=>{
+    if(rank[i]<0)deck[k]=i===31&&!deck.includes(42)?42:starter.find(id=>!deck.includes(id))
+   })
    return valid(deck)?[...new Set([...deck,...starter])].slice(0,8):fallback.slice()
   })
   return {rows,decks,active,deck:decks[active],welcome:data?.welcome===true,dry:integer(data?.dry,0,2)?data.dry:0}

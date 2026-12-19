@@ -355,7 +355,7 @@ export function battleEffects(scene,camera,note){
    case 'attack':
     if(b.travel)shot(a,b.target,b.travel)
     else if(!a.stationary&&a.i!==24)slash(a)
-    if(a.i===31)note(326,.145,.022,164,'triangle')
+    if(a.i===42)note(860,.145,.035,155,'triangle')
     break
    case 'death':
     if(a.i===37){

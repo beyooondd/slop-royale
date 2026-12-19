@@ -1,14 +1,6 @@
 import {friends} from './friends.js'
-import {emblem,woodIcon} from './relics.js'
 import {mix} from './sound.js'
-import portraits from './art/portraits.js'
-import portraitAmir from './amirCard.js'
-import portraitCry from './art/cry.jpg'
-import portraitDrunk from './art/drunk.jpg'
-import portraitPunk from './art/punk.jpg'
-import portraitMax from './art/messenger.jpg'
-import portraitSlop from './art/slop.jpg'
-import portraitP from './art/mister-p.jpg'
+import covers from './art/covers.js'
 import {Battle,hz,keepHP} from './battle.js'
 import {makeCamera,targeting,squadView} from './field.js'
 import {battleEffects} from './fx.js'
@@ -106,7 +98,7 @@ for(let i=0;i<roster.length;i++){
  let model
  Object.defineProperty(models,i,{get:()=>model??=seeded(317+i,()=>indexed(occlude(hero(i))))})
 }
-const pictures=[...portraits,portraitP,null,portraitSlop,emblem(false),emblem(true),woodIcon(),portraitMax,portraitAmir,portraitDrunk,portraitPunk,portraitCry].map(src=>'url('+src+')')
+const pictures=covers.map(src=>src?'url('+src+')':'none')
 $('left').querySelector('i').style.backgroundImage=pictures[0];$('right').querySelector('i').style.backgroundImage=pictures[1]
 
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap

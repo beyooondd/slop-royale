@@ -50,7 +50,7 @@ for(const [tier,roll] of [.1,.6,.95].entries()){
  for(let j=0;j<100;j++){
   store.clear()
   const a=[roll,celestialChance,(j+.5)/100,0,0],p=treasury(heroes).prize(()=>a.shift())
-  counts[rank[p.i]]++
+  counts[rank[p.i]===4?2:rank[p.i]]++
  }
  assert.deepEqual(counts,chances[tier])
 }

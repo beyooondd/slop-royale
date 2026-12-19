@@ -83,7 +83,7 @@ function headMesh(p,i){
  for(let s of [-1,1]){
  ball(p,flesh,s*.389,-.129,.032,.069,.119,.07,skin,22)
  ball(p,0xd37f65,s*.415,-.131,.079,.033,.076,.026,skin)
- if(i&&i!==6&&i!==38){ball(p,gold,s*.427,-.205,.078,.031,.034,.032,metal);rod(p,roster[i].tone,[s*.428,-.22,.075],[s*.448,-.438,.074],.023,.008,lit)}
+ if(i&&i!==6&&i!==38&&i!==42){ball(p,gold,s*.427,-.205,.078,.031,.034,.032,metal);rod(p,roster[i].tone,[s*.428,-.22,.075],[s*.448,-.438,.074],.023,.008,lit)}
  }
 }
 // Swept sections with a central crease and a fine dark edge
@@ -138,8 +138,8 @@ function hair(p,i){
  }
  batch(p)
 }
-function amirHair(p){
- const shades=[0x19141e,0x231920,0x2d1f24,0x382632]
+function curls(p,blond){
+ const shades=blond?[0x995118,0xf4b94f,0xe68c22,0xffcf6a]:[0x19141e,0x231920,0x2d1f24,0x382632]
  ball(p,shades[0],0,.302,-.035,.492,.303,.485,silk,28)
  ball(p,shades[1],0,.085,-.219,.413,.363,.291,silk,26)
  // Each curl bends around its local tangent and tapers toward the temple.
@@ -230,7 +230,7 @@ function romanCoat(b,dark=false){
  batch(b)
 }
 
-export function portrait(i){let p=group();headMesh(p,i);if(i===38)amirHair(p);else if(i===6)romanHead(p);else hair(p,i);return p}
+export function portrait(i){let p=group();headMesh(p,i);if(i===38||i===42)curls(p,i===42);else if(i===6)romanHead(p);else hair(p,i);return p}
 function blade(p,i,h){
  if(i===0||i===2){
  for(let j of [-1,1])sweep(p,gold,[[0,.184,0],[.151*j,.227,0],[.173*j,.358,0]],[.024,.018,.001])
@@ -272,6 +272,13 @@ function fabric(p,c,rows,amount=.05,mat=silk){
  mesh(p,geo(pos,ix),c,0,0,0,mat)
 }
 function outfit(b,i,h){
+ if(i===42){
+  shape(b,flesh,[[1.32,.22,.21],[1.84,.184,.174]],skin)
+  fabric(b,h.robe,[[-.27,.53,.36],[-.18,.565,.37],[.08,.51,.32],[.55,.47,.33],[1.14,.6,.38],[1.38,.61,.33],[1.56,.29,.238]],.059)
+  cyl(b,0x699408,0,1.56,0,.248,.313,.08,silk)
+  for(const s of [-1,1])box(b,0x1b2b18,s*.06,1+s*.13,.39,.12,.328,.035,silk,.01).rotation.z=-.49
+  batch(b);return
+ }
  if(i===6||i===38){shape(b,flesh,[[1.32,.22,.21],[1.84,.184,.174]],skin);romanCoat(b,i===38);return}
  const blue=0x242f6a,coat=i?h.robe:blue,body=i===1?white:coat,trim=i?gold:0xe6ebff
  const w=i===2?1.18:i?.88:1
@@ -334,7 +341,7 @@ function outfit(b,i,h){
  batch(b)
 }
 function limb(b,i,s,h,arms,legs){
- const roman=i===6||i===38
+ const roman=i===6||i===38||i===42
  let hue=i===1?white:h.robe,trim=i?gold:white
  let leg=group(b,s*.239,0,0),knee=group(leg,0,-1.509,.092)
  legs.push([leg,knee])
@@ -413,7 +420,7 @@ export function hero(i){
  if(i===36)return trunk()
  if(i===34||i===35)return relic(i===35)
  if(i===33)return slop()
- if(i===38)return textureHero(buildHero(i))
+ if(i===38||i===42)return textureHero(buildHero(i))
  if(i===37)return messenger()
  if(i===39||i===40)return streetPair(i)
  if(i===41)return whiner()
@@ -431,7 +438,7 @@ function buildHero(i){
  outfit(b,i,h)
  for(let s of [-1,1]){
  limb(b,i,s,h,arms,legs)
- if(i&&i!==6&&i!==38){
+ if(i&&i!==6&&i!==38&&i!==42){
  let t=group(b,s*.169,2.468,-.191);tails.push(t)
  for(let j=0;j<15;j++){
  let a=j*.413,r=.207*cos(a),z=.144*sin(a)
@@ -468,17 +475,17 @@ function buildHero(i){
  }
  batch(disk,false)
  }
- const orb=i===38?group(arms[0][1],0,-1.47,.05):null
+ const orb=i===38||i===42?group(arms[0][1],0,-1.47,.05):null
  if(orb){
-  ball(orb,0x070410,0,0,0,.224,.224,.224,lit,24)
+  ball(orb,i===42?0x447500:0x070410,0,0,0,.224,.224,.224,lit,24)
   for(let j=0;j<3;j++){
-   tor(orb,j===0?0xf0cdff:0x9b35ff,0,0,0,.254+.046*j,.017,lit).rotation.set(.4+j,.8*j,.2)
+   tor(orb,i===42?0xeaff70:j===0?0xf0cdff:0x9b35ff,0,0,0,.254+.046*j,.017,lit).rotation.set(.4+j,.8*j,.2)
    for(let k=0;k<4;k++){
     const a=TAU*k/4+j
-    mesh(orb,new T.OctahedronGeometry(.044),0xebbcff,.39*cos(a),.39*sin(a),.16*sin(j*3+k),lit)
+    mesh(orb,new T.OctahedronGeometry(.044),i===42?h.tone:0xebbcff,.39*cos(a),.39*sin(a),.16*sin(j*3+k),lit)
    }
   }
-  batch(orb,false);glow(orb,0x981cff,0,0,-.16,1.68,.74)
+  batch(orb,false);glow(orb,i===42?h.tone:0x981cff,0,0,-.16,1.68,.74)
  }
  p.scale.setScalar(.302)
  p.userData.pose=(t,walk,swing,cast)=>{

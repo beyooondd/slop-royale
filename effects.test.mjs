@@ -16,17 +16,29 @@ test('the score has finite samples and headroom',()=>{
  }
 })
 
-test('podium can deploy, charge and interrupt troops in the target area',()=>{
- const game=new Battle({left:[31,1,2,3,4,5,6,7],right:[1,2,3,4,5,6,7,8]})
- assert(game.play(1,31,-2.5,-2.6))
+test('Vlad can deploy, charge and interrupt troops in the target area',()=>{
+ const game=new Battle({left:[42,1,2,3,4,5,6,7],right:[1,2,3,4,5,6,7,8]})
+ assert(game.play(1,42,-2.5,-2.6))
  const p=game.all.at(-1)
- assert.equal(game.teams[1].mana,2)
+ assert.equal(game.teams[1].mana,0)
  const enemy=game.spawn(-1,11,{x:1.9,z:-2.6})
  const other=game.spawn(-1,11,{x:2.3,z:1.87})
  p.deploy=0;p.q=100
- assert(game.play(1,31,0,0,p.uid))
- assert.equal(enemy.hp,enemy.maxhp-220)
+ assert(game.play(1,42,0,0,p.uid))
+ assert.equal(enemy.hp,enemy.maxhp-480)
  assert.equal(enemy.stun,1)
  assert.equal(other.stun,0)
  assert.equal(p.q,0)
+})
+
+test('all live cards have distinct WebP covers, Absolute outranks Celestial',async()=>{
+ const {default:covers}=await import('./art/covers.js')
+ const {rank,activeIds,rarity}=await import('./loot.js')
+ const {roster}=await import('./tactics.js')
+ assert.deepEqual(rarity.slice(-2),['Небесная','Абсолютная'])
+ assert.deepEqual(activeIds.filter(i=>rank[i]===4),[6,38,42])
+ assert.deepEqual([roster[6].hp,roster[6].dmg],[1989,215])
+ assert.equal(new Set(activeIds.map(i=>covers[i])).size,activeIds.length)
+ for(const i of activeIds)assert.match(covers[i],/^data:image\/webp;base64,/)
+ assert(!activeIds.includes(31))
 })

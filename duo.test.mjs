@@ -19,7 +19,7 @@ test('retired card is unavailable in draft, rewards, combat and room submissions
  for(let n=0;n<300;n++)assert.notEqual(bank.prize(()=>n/300).i,32)
 })
 test('repair the retired slot only, including alternate decks and old owned flags',t=>{
- const decks=[starter,[38,32,...starter.slice(2)],[...starter.slice(0,7),32]]
+ const decks=[starter,[38,32,31,...starter.slice(3)],[...starter.slice(0,7),32]]
  const rows=[];rows[32]={owned:true,level:6};rows[38]={level:4,owned:true}
  let data=JSON.stringify({decks,rows})
  globalThis.localStorage={getItem:k=>k==='slop.album.v2'?data:null,setItem:(k,v)=>data=v}
@@ -28,6 +28,6 @@ test('repair the retired slot only, including alternate decks and old owned flag
  assert.deepEqual(bank.deck,starter)
  assert(!bank.values(32).owned)
  assert.equal(bank.values(38).level,4)
- bank.switchDeck(1);assert.deepEqual(bank.deck,[38,starter[0],...starter.slice(2)])
+ bank.switchDeck(1);assert.deepEqual(bank.deck,[38,starter[0],42,...starter.slice(3)])
  bank.switchDeck(2);assert.deepEqual(bank.deck,starter)
 })

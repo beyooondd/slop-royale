@@ -190,7 +190,7 @@
 @property --oil{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes oilFlow{to{--oil:360deg}}
 [data-rank="4"]{--cut:url(#oilCut);--glint:#a566ff;--foil:conic-gradient(from var(--oil,0deg),#080414,#10091d 8%,#a355ff 12%,#120921 19%,#020107 27%,#204c66 31%,#62fdec 32%,#0b0420 36%,#05000b 49%,#8140f2 54%,#ed96ff 56%,#150530 60%,#03010b 72%,#151426 78%,#556ae3 82%,#10042e 87%,#080414)}
-.rank[data-hero="38"]{background:linear-gradient(130deg,#030106,#391663,#050208);border:1px solid #bca3ff;color:#e8caff}
+.rank.rank4{background:linear-gradient(130deg,#030106,#391663,#050208);border:1px solid #bca3ff;color:#e8caff}
 #forts,#observer,.trio #left,.trio #right,.trio #series,.trio #clock span,.spectating :is(#deck,#mana,#ult,#upcoming){display:none}
 .trio #clock{top:3cqh;left:5cqw;transform:none;padding:.55cqh 1.2cqh}
 .trio #timer{border:0}
@@ -257,5 +257,5 @@
 #tierGrid button:is(:hover,[aria-pressed=true]){background:#183c8f;border-color:#fff397}
 #tierGrid .portrait{width:72%;aspect-ratio:4/5}
 #tierGrid strong{font:400 min(1.39cqw,2.28cqh) R;color:#fff4bb}
-#tierGrid button:nth-child(4) strong{font-size:min(1.2cqw,1.92cqh)}
+#tierGrid button:last-child strong{font-size:min(1.2cqw,1.92cqh)}
 #rarities #allTiers{margin:auto;min-height:9cqh;font-size:3.5cqh}

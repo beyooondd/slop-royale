@@ -12,7 +12,7 @@ const sideState=deck=>({
  deck:deck.slice(),mana:6,lock:0,stats:roster.map(cardStats),spent:0,wasted:0
 })
 export const bodySize=i=>i===30?.5:[19,21,23].includes(i)?.213:[2,13,20,22].includes(i)?.385:roster[i]?.stationary?.53:.306
-export const scaleOf=i=>i===30?1.13:[19,21,23].includes(i)?.52:[0,1,3,6,38].includes(i)?.94:[2,4,5,13,18,22,25,26,39,40,41].includes(i)?.85:.762
+export const scaleOf=i=>i===30?1.13:[19,21,23].includes(i)?.52:[0,1,3,6,38,42].includes(i)?.94:[2,4,5,13,18,22,25,26,39,40,41].includes(i)?.85:.762
 export function randomStream(seed){
  let s=seed>>>0
  return ()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}
@@ -356,8 +356,8 @@ export class Battle{
      this.damage(a,t,160,true)
     }
     break
-   case 31:
-    if(b)area(b,2.6,220,t=>{if(!t.structure&&!t.stationary)interrupt(t,1)})
+   case 42:
+    if(b)area(b,2.6,480,t=>{if(!t.structure&&!t.stationary)interrupt(t,1)})
     break
    case 24:if(b&&dist2(a,b)<4.5**2)this.chain(a,b,210,5,.8);break
   }

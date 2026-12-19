@@ -1,4 +1,3 @@
-import {displayBust} from './bust.js'
 import {activeIds,rank,boxes,chances,rarity,maxLevel} from './loot.js'
 import {opponent} from './optimize.js'
 import {deckDrag,relativePoint} from './controls.js'
@@ -11,7 +10,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
  const $=id=>document.getElementById(id),root=$('album'),clones=[]
  let page=0,filter=0,tier=-1
  let selected=0,model,placing=false,angle,attack=0,pointer
- const featured=[38,34,41,39,40,37,35,36,33,30]
+ const featured=[42,6,38,34,41,39,40,37,35,36,33,30]
  const order=[...featured,...activeIds.filter(i=>!featured.includes(i))]
  const ready=h=>h.owned&&h.need&&h.copies>=h.need
  function notify(){
@@ -48,7 +47,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
     <p>Один сундук за три победы в серии. Шанс получить лазурный — 57%, магический — 33%, легендарный — 10%.</p>
     <table><tr><th>Герой</th>${rarity.slice(0,3).map(r=>'<th>'+r+'</th>').join('')}</tr>
     ${chances.map((row,j)=>'<tr><td>'+boxes[j]+'</td>'+row.map(n=>'<td>'+n+'%</td>').join('')+'</tr>').join('')}</table>
-    <p>Ван Лин · Небесная карта · 0,01% за победный сундук любого типа. В стартовом сундуке и гарантии его нет. Молния, Фриз и Бревно открыты сразу. До максимального уровня у Молнии есть шанс 8% в легендарном сундуке после проверки Ван Лина и гарантии нового героя. Для остальных наград действует таблица.</p><p>Копии ультрамифического Амира выпадают в группе мифических карт. В каждой редкости сначала выпадают новые герои. После двух повторов гарантирован новый герой из оставшихся. В стартовом сундуке тоже есть эта гарантия.</p>
+    <p>Ван Лин · Небесная карта · 0,01% за победный сундук любого типа. В стартовом сундуке и гарантии его нет. Молния, Фриз и Бревно открыты сразу. До максимального уровня у Молнии есть шанс 8% в легендарном сундуке после проверки Ван Лина и гарантии нового героя. Для остальных наград действует таблица.</p><p>Абсолютные карты Влада, Романа и Амира выпадают в группе мифических карт. В каждой редкости сначала выпадают новые герои. После двух повторов гарантирован новый герой из оставшихся. В стартовом сундуке тоже есть эта гарантия.</p>
     <p>В сундуке 1, 2 или 3 карты героя. Первая открывает его, остальные идут на прокачку до ${maxLevel} уровня. Уровень даёт +4% к базовому здоровью и урону. В дуэлях уровни и бонусы отключены.</p>
     <button class="chunk sky">ПОНЯТНО</button></div>
    </div>`
@@ -60,7 +59,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   $('tiers').onclick=()=>{
    panel.hidden=false
    $('tierGrid').replaceChildren()
-   for(const r of [0,1,2,4,3]){
+   for(const r of [0,1,2,3,4]){
     const ids=order.filter(i=>rank[i]===r),i=ids[0]
     const b=document.createElement('button')
     b.setAttribute('aria-pressed',String(tier===r))
@@ -91,8 +90,8 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
  function choose(i,place=true){
   selected=i;placing=place&&bank.values(i).owned
   model?.removeFromParent()
-  model=clones[i]??=(i===31?displayBust():opponent(models[i]));studio.add(model)
-  angle=i===31||i===41?0:.34;attack=0
+  model=clones[i]??=opponent(models[i]);studio.add(model)
+  angle=i===41?0:.34;attack=0
   studio.background=new Color(0x102357)
   halo.material.color.set(bank.values(i).tone)
   paint()
@@ -190,13 +189,8 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
    cam.position.set(0,1.26,6);cam.lookAt(0,.32,0);cam.updateProjectionMatrix()
   }
   attack=Math.max(0,attack-dt*1.25)
-  if(selected===31){
-   cam.position.set(-6*Math.sin(angle),1.26,6*Math.cos(angle));cam.lookAt(0,.32,0)
-  }else{
-   cam.position.set(0,1.26,6);cam.lookAt(0,.32,0)
-   model.rotation.y=angle+.13*Math.sin(t*1.13)
-   model.userData.pose(t,0,selected===40?0:attack,selected===40?attack:0)
-  }
+  model.rotation.y=angle+.13*Math.sin(t*1.13)
+  model.userData.pose(t,0,selected===40?0:attack,selected===40?attack:0)
   return [studio,cam]
  }
  return {get active(){return !root.hidden},draw,show,hide,notify}
