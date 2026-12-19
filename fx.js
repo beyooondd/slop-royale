@@ -221,7 +221,14 @@ export function battleEffects(scene,camera,note){
    })
   }
   if(!sun)return
-  note(89,.66,.15,325,'sawtooth')
+  const shadeLayer=document.getElementById('vignette')
+  shadeLayer.getAnimations().filter(anim=>anim.id==='eclipse').forEach(anim=>anim.cancel())
+  shadeLayer.animate([
+   {backgroundColor:'transparent'},
+   {backgroundColor:'rgba(12,0,31,.22)',offset:.43},
+   {backgroundColor:'rgba(17,0,34,.24)',offset:.49},
+   {backgroundColor:'transparent'}
+  ],{id:'eclipse',duration:life*1000,easing:'linear'})
   const disk=new T.Mesh(new T.SphereGeometry(.55,24,16),mat(0x05000c))
   const corona=new T.Mesh(new T.TorusGeometry(.56,.058,8,48),mat(red))
   for(const o of [disk,corona]){
@@ -376,13 +383,15 @@ export function battleEffects(scene,camera,note){
     for(const enemy of b)arc(a,enemy,0xb046ff,.25)
     note(92,.27,.11,367,'triangle');break
    case 'land':blast(a.x,a.z,real(a.side),a.count?.42:.86);break
-   case 'burst':blast(a.x,a.z,b.tone,b.r);break
+   case 'burst':
+    if(a.i===44&&!matchMedia('(prefers-reduced-motion: reduce)').matches)rumble=Math.max(rumble,.105)
+    blast(a.x,a.z,b.tone,b.r);break
    case 'shield':halo(a.x,.96,a.z,0xffca41,2,.65);break
    case 'hit':
     halo(a.x,height(a),a.z,b.skill?b.a.tone:0xffedb1,b.skill?1.44:.74,.2)
     if(b.lost>185||a.structure&&b.lost>100)label(a,'−'+Math.round(b.lost),b.skill?'critical':'')
     break
-   case 'spell':zone(a,b);note(a.i===15?965:251,.32,.061,76,'triangle');break
+   case 'spell':zone(a,b);if(a.i!==44)note(a.i===15?965:251,.32,.061,76,'triangle');break
    case 'pulse':
     blast(a.x,a.z,a.tone,a.radius)
     if(a.i===34){

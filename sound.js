@@ -74,10 +74,50 @@ export function mix(ac,settings){
   level.connect(pan).connect(fx)
   voice.start(now);voice.stop(now+.6)
  }
+ // Two cues follow the simulation, so the impact waits for a time stop.
+ function eclipse(now,impact){
+  function voice(hz,end,amp,rise,life,type='sine',offset=0,stereo=0){
+   const t=now+offset,o=ac.createOscillator(),v=ac.createGain(),p=ac.createStereoPanner()
+   p.pan.value=stereo
+   o.type=type
+   o.frequency.setValueAtTime(hz,t)
+   o.frequency.exponentialRampToValueAtTime(end,t+life)
+   v.gain.setValueAtTime(0,t)
+   v.gain.linearRampToValueAtTime(amp,t+rise)
+   v.gain.exponentialRampToValueAtTime(.00005,t+life)
+   o.connect(v).connect(p).connect(fx)
+   o.start(t);o.stop(t+life+.01)
+  }
+  if(!impact){
+   voice(49,73.42,.105,.52,1.08,'triangle')
+   voice(146.83,146.83,.066,.46,1.56)
+   voice(219,220,.051,.49,1.48,'sine',0,-.52)
+   voice(222,220,.051,.49,1.48,'sine',0,.52)
+   voice(441,880,.026,.55,.88)
+   return
+  }
+  dip(.22)
+  voice(122,46,.26,.012,.48)
+  voice(74,54,.145,.045,1.63,'triangle')
+  // Soft minor chord and long, staggered bell reflections above the sub.
+  for(const [j,hz] of [146.83,220,293.66,349.23,440].entries()){
+   const pan=j%2?.54:-.54
+   voice(hz*.995,hz*1.004,.063-j*.007,.095,2.1,'triangle',.019*j,pan)
+   voice(hz*2.006,hz*2,.021-j*.003,.13,2.45,'sine',.084+j*.041,-pan)
+  }
+  voice(1174.66,1172,.032,.008,1.94)
+  voice(1176,1174,.013,.024,1.78,'sine',.22,.55)
+ }
  const times=new Map()
  function event(type,a,b,side){
   const now=ac.currentTime
-  if((times.get(type)??-1)>now||settings.muted||!settings.effects||document.hidden)return
+  if(settings.muted||!settings.effects||document.hidden)return
+  if(a?.i===44&&(type==='spell'||type==='burst')){
+   const cue='eclipse-'+type
+   if((times.get(cue)??-1)<=now){times.set(cue,now+.12);eclipse(now,type==='burst')}
+   return
+  }
+  if((times.get(type)??-1)>now)return
   if(type==='whine'){
    times.set(type,now+1.1)
    whine(now,a.x*side)
