@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {group,mesh,tor,metal,lit,TAU,rod,batch} from './mesh.js'
+import {ball,box,group,mesh,tor,metal,lit,TAU,rod,batch} from './mesh.js'
 const bolt=[[.17,.9],[-.56,-.11],[-.09,-.08],[-.29,-.95],[.59,.23],[.1,.16],[.44,.9]]
 export function relic(ice){
  const root=group(),disk=group(root,0,1.04),tone=ice?0x63eaff:0xffae19
@@ -88,4 +88,55 @@ export function woodIcon(){
  }
  ;['#512118','#ffbb63','#ae4922','#ffcc79','#ae4922','#ffce71'].forEach((col,j)=>oval(94,94-14*j,col))
  return c.toDataURL()
+}
+
+export function eclipse(){
+ const root=group(),b=group(root,0,1.3),halo=group(b)
+ ball(b,0x080111,0,0,0,.68,.68,.68,lit,40)
+ tor(b,0xff1534,0,0,0,.693,.049,lit,64)
+ tor(b,0xff9358,0,0,.07,.674,.016,lit,64)
+ for(let k=0;k<24;k++){
+  const a=k*TAU/24,s=Math.sin(a),c=Math.cos(a),r=k%3?.87:1.04
+  rod(halo,k%3?0xff2958:0xb539ff,[.68*s,.68*c,0],[r*s,r*c,0],.061,.001,lit)
+ }
+ for(let k=0;k<3;k++)tor(b,k===1?0xff1a48:0xb742ff,0,-.96+k*.08,0,.93-k*.16,.026,lit,64).rotation.x=1.57
+ rod(b,0xff172d,[0,-.64,0],[0,-1.1,0],.035,.089,lit)
+ batch(b);batch(halo)
+ root.userData.pose=(t,w,a)=>{halo.rotation.z=t*.62;b.position.y=1.35+.068*Math.sin(3*t);b.rotation.y=.23*Math.sin(t)+TAU*a}
+ return root
+}
+export function skeleton(){
+ const p=group(),b=group(p,0,.85),sk=group(b,0,.65),limbs=[]
+ const bone=0xffe6bc,black=0x140c2d
+ ball(sk,bone,0,0,0,.576,.546,.525,metal,24)
+ box(sk,bone,0,-.29,.168,.706,.32,.5,metal,.1)
+ box(sk,black,0,-.318,.411,.48,.125,.04,lit,.02)
+ for(let j=-2;j<=2;j++)box(sk,bone,j*.087,-.29,.433,.07,.084,.043,metal,.01)
+ ball(sk,black,0,-.157,.498,.063,.071,.036,lit)
+ rod(b,bone,[0,-.36,0],[0,.31,0],.088,.083)
+ for(let j=0;j<3;j++)ball(b,bone,0,.146-.142*j,0,.315-j*.035,.059,.17)
+ for(const s of [-1,1]){
+  ball(sk,black,.242*s,.028,.44,.207,.185,.092,lit,16).rotation.z=s*.36
+  ball(sk,0x2dff9c,.236*s,.024,.52,.105,.114,.046,lit,14)
+  const arm=group(b,.343*s,.14,0),leg=group(b,.136*s,-.28,0)
+  for(const limb of [arm,leg]){
+   rod(limb,bone,[0,0,0],[0,-.47,.07],.065,.054)
+   ball(limb,bone,0,-.24,.035,.092)
+   ball(limb,bone,0,-.47,.104,.116,.093,.159)
+  }
+  arm.rotation.z=s*.36
+  if(s<0){
+   rod(arm,0x8364b8,[0,-.46,.21],[0,-.46,.99],.098,.004,metal)
+   rod(arm,0xffb52b,[-.17,-.46,.26],[.17,-.46,.26],.045,.045,metal)
+  }
+  batch(arm);batch(leg);limbs.push({s,arm,leg})
+ }
+ batch(sk);batch(b)
+ p.userData.pose=(t,w,a)=>{
+  const step=Math.sin(t*12)*w,hit=Math.sin(a*Math.PI)
+  b.position.y=.85+.063*Math.sin(t*4)+.1*Math.abs(step)
+  sk.rotation.set(-.19+.23*hit,.21*Math.sin(t*3),.08*Math.sin(t*2))
+  for(const {s,arm,leg} of limbs){arm.rotation.x=-.48+s*step*.67-(s<0?hit*1.52:0);leg.rotation.x=-s*step*.74}
+ }
+ return p
 }

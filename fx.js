@@ -183,7 +183,63 @@ export function battleEffects(scene,camera,note){
   })
   add(trail,delay,()=>{})
  }
+ function ritual(a,life,delay){
+  const sun=a.i===44,{x,z,radius:r}=a
+  const violet=sun?0xaa32ff:0x34ff9c,red=sun?0xff143d:0x1bcf8c
+  const shade=new T.Mesh(new T.CircleGeometry(r,64),mat(0x030011))
+  shade.rotation.x=-PI/2;shade.position.set(x,.104,z)
+  add(shade,life,t=>shade.material.opacity=(sun?.84:.42)*clamp(t*22)*clamp((1-t)*6))
+  // One surface for the moving corona, with the hit boundary at unit radius.
+  const aura=new T.Mesh(new T.PlaneGeometry(2.4*r,2.4*r),new T.ShaderMaterial({
+   transparent:true,depthWrite:false,uniforms:{phase:{value:0},eclipse:{value:sun?1:0}},
+   vertexShader:`varying vec2 v;
+    void main(){v=(uv-.5)*2.4;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec2 v;
+    uniform float phase,eclipse;
+    void main(){
+     float d=length(v),a=atan(v.y,v.x+.00001),t=phase*mix(19.,5.,eclipse);
+     float surge=sin(7.*a+9.*d-t*3.)*.52+sin(11.*a-15.*d+t*5.)*.26+sin(23.*a+t*4.)*.18;
+     float rim=abs(d-.952+.08*surge);
+     float threads=pow(max(0.,sin(d*25.-t*4.+surge*2.6)),4.);
+     float shine=.25*threads+.28*surge+.88*exp(-rim*10.);
+     vec3 cold=mix(vec3(.05,.65,.26),vec3(.62,.02,1.),eclipse);
+     vec3 hot=mix(vec3(.32,1.,.75),vec3(1.,.035,.13),eclipse);
+     vec3 rgb=mix(cold,hot,smoothstep(.55,1.,d+.14*surge))*max(.0,shine)+.8*exp(-rim*64.);
+     float fade=smoothstep(0.,.09,phase)*(1.-smoothstep(.77,1.,phase));
+     gl_FragColor=vec4(rgb,fade*(1.-smoothstep(.94,1.16,d))*.89);
+    }`
+  }))
+  aura.rotation.x=-PI/2;aura.position.set(x,.12,z);aura.renderOrder=1
+  add(aura,life,t=>aura.material.uniforms.phase.value=t)
+  for(let k=0;k<4;k++){
+   const ring=new T.Mesh(new T.RingGeometry(r-.08,r,64,1,0,k?PI*1.54:TAU),mat(k%2?violet:red))
+   ring.renderOrder=2;ring.position.set(x,.132+k*.034,z)
+   add(ring,life,t=>{
+    ring.rotation.set(-PI/2,0,k*2+t*life*(k%2?4:-3))
+    ring.scale.setScalar(k===0?1:.4+.59*((t*life+k*.33)%1))
+    ring.material.opacity=clamp((1-t)*6)
+   })
+  }
+  if(!sun)return
+  note(89,.66,.15,325,'sawtooth')
+  const disk=new T.Mesh(new T.SphereGeometry(.55,24,16),mat(0x05000c))
+  const corona=new T.Mesh(new T.TorusGeometry(.56,.058,8,48),mat(red))
+  for(const o of [disk,corona]){
+   o.position.set(x,2.52,z);o.rotation.x=-1.05
+   add(o,life,t=>o.scale.setScalar(clamp(t*9)*clamp((.88-t)*4)))
+  }
+  halo(x,2.5,z,red,3.8,life)
+  for(let k=0;k<3;k++){
+   const beam=new T.Mesh(new T.CylinderGeometry(.13+k*.08,.23+k*.17,2.6,20),mat([0xffeeee,red,violet][k]))
+   beam.renderOrder=3;beam.position.set(x,1.31,z)
+   add(beam,life,t=>{
+    const f=clamp(1-Math.abs(t*life-delay)*2.65)
+    beam.scale.set(f*f,1,f*f);beam.material.opacity=f/(1+k*.65)
+   })
+  }
+ }
  function zone(a,{life,delay}){
+  if(a.i===44||a.i===45)return ritual(a,life,delay)
   if(a.i===36){
    const {x:dx,z:dz}=a.dir,yaw=-Math.atan2(dz,dx)
    for(let j=0;j<5;j++){

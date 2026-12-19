@@ -207,36 +207,36 @@
  --glint:#6bfbff;
  --foil:conic-gradient(from var(--hueTurn,0deg),#ff3266,#ffb629,#faff72,#50ff82,#4fffff,#4473ff,#bf53ff,#ff55df,#ff3266)
 }
-:is(#book .portrait,#deck .card,.portrait,.drafting .draftCard):is([data-rank="3"],[data-rank="4"],[data-rank="5"]){
+:is(#book .portrait,#deck .card,.portrait,.drafting .draftCard):is([data-rank="3"],[data-rank="4"],[data-rank="5"],[data-rank="6"]){
  position:relative;isolation:isolate;border:0;background:none;box-shadow:none;padding:0;overflow:visible;
  filter:drop-shadow(0 .45cqh .12cqh #060c29) drop-shadow(0 0 .45cqh var(--glint))
 }
-:is(.portrait,.card,.draftCard):is([data-rank="3"],[data-rank="4"],[data-rank="5"]):before{
+:is(.portrait,.card,.draftCard):is([data-rank="3"],[data-rank="4"],[data-rank="5"],[data-rank="6"]):before{
  content:'';position:absolute;inset:0;clip-path:var(--cut);background:var(--foil);pointer-events:none;z-index:-1
 }
-:is(#book .portrait,#deck .card,.portrait,.drafting .draftCard):is([data-rank="3"],[data-rank="4"],[data-rank="5"])>:is(div,span:first-child){
+:is(#book .portrait,#deck .card,.portrait,.drafting .draftCard):is([data-rank="3"],[data-rank="4"],[data-rank="5"],[data-rank="6"])>:is(div,span:first-child){
  position:absolute;inset:5.7%;width:auto;height:auto;border-radius:0;clip-path:var(--cut);background-position:50% 44%
 }
 :is(#book .portrait,#deck .card,.portrait,.drafting .draftCard)[data-rank="4"]>:is(div,span:first-child){inset:6.4% 8%}
-#deck .card:is([data-rank="3"],[data-rank="4"],[data-rank="5"]):after{display:none}
-:is(#book .portrait,#deck .card,.draftCard,.floatingCard):is([data-rank="3"],[data-rank="4"],[data-rank="5"])>:is(b,span:not(:first-child)){
+#deck .card:is([data-rank="3"],[data-rank="4"],[data-rank="5"],[data-rank="6"]):after{display:none}
+:is(#book .portrait,#deck .card,.draftCard,.floatingCard):is([data-rank="3"],[data-rank="4"],[data-rank="5"],[data-rank="6"])>:is(b,span:not(:first-child)){
  background:linear-gradient(180deg,#233261f5,#080e26);border:solid .17cqh var(--glint);border-radius:.7cqh;
  left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;bottom:6%;padding:.17em .39em;width:max-content;max-width:108%;line-height:1.04
 }
-.drafting .draftCard:is([data-rank="3"],[data-rank="4"],[data-rank="5"]) b{bottom:15%}
-:is(#book .placing .portrait,#book .portrait:is(.picked,.dropHere),#deck .card:is(.chosen,.ready)):is([data-rank="3"],[data-rank="4"],[data-rank="5"]){
+.drafting .draftCard:is([data-rank="3"],[data-rank="4"],[data-rank="5"],[data-rank="6"]) b{bottom:15%}
+:is(#book .placing .portrait,#book .portrait:is(.picked,.dropHere),#deck .card:is(.chosen,.ready)):is([data-rank="3"],[data-rank="4"],[data-rank="5"],[data-rank="6"]){
  filter:drop-shadow(0 0 .35cqh #fff87b) drop-shadow(0 0 1.5cqh #ffb217)
 }
-:is(#upcoming,.rack span,.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"],[data-rank="5"]){
+:is(#upcoming,.rack span,.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"],[data-rank="5"],[data-rank="6"]){
  border:none;box-shadow:none;background:var(--foil)!important;isolation:isolate
 }
-:is(.rack span,.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"],[data-rank="5"]){position:relative}
-:is(#upcoming,.rack span,.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"],[data-rank="5"]):after{
+:is(.rack span,.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"],[data-rank="5"],[data-rank="6"]){position:relative}
+:is(#upcoming,.rack span,.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"],[data-rank="5"],[data-rank="6"]):after{
  content:'';position:absolute;inset:6%;background:var(--picture) center/cover;clip-path:var(--cut);pointer-events:none;z-index:-1
 }
 :is(#upcoming,.rack span,.prizeFace,#tabs button)[data-rank="3"]{background:none!important}
 :is(#upcoming,.rack span,.prizeFace,#tabs button)[data-rank="3"]:after{inset:0;background:var(--picture) center/cover;filter:none}
-:is(.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"],[data-rank="5"]){clip-path:var(--cut);background:var(--foil)!important}
+:is(.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"],[data-rank="5"],[data-rank="6"]){clip-path:var(--cut);background:var(--foil)!important}
 :is(.prizeFace,#tabs button)[data-rank="3"]:after{inset:7%}
 @keyframes oilPulse{50%{scale:1.045 1.02}}
 @media(prefers-reduced-motion:no-preference){
@@ -252,7 +252,7 @@
 #rarities header{display:flex;align-items:center;justify-content:space-between}
 #rarities h2{margin:0;font:4.7cqh R;text-shadow:0 .41cqh #0a214a}
 #rarities #tierClose{font-size:4cqh;padding:0;width:8cqh;height:8cqh;background:linear-gradient(#ff7163,#c22346)}
-#tierGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:1cqh;margin:3cqh 0}
+#tierGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:1cqh;margin:3cqh 0}
 #tierGrid button{min-width:0;padding:2.6cqh 0;display:grid;justify-items:center;gap:2cqh;border-radius:2cqh;background:#091844b3;border:.32cqh solid #6386c0;font:3.05cqh R}
 #tierGrid button:is(:hover,[aria-pressed=true]){background:#183c8f;border-color:#fff397}
 #tierGrid .portrait{width:72%;aspect-ratio:4/5}
@@ -274,3 +274,18 @@
 #book #shelf .portrait[data-rank="5"] b{font-size:min(1.19cqw,2.1cqh)}
 #deck .card[data-rank="5"]>span{font-size:min(1cqw,1.72cqh)}
 #rarities #allTiers{margin:auto;min-height:9cqh;font-size:3.5cqh}
+[data-rank="6"]{
+ --cut:polygon(50% 0,78% 12%,99% 7%,92% 30%,100% 50%,92% 70%,99% 93%,78% 88%,50% 100%,22% 88%,1% 93%,8% 70%,0 50%,8% 30%,1% 7%,22% 12%);
+ --glint:#ff2455;
+ --foil:conic-gradient(from var(--oil,0deg),#ff002b,#ffced0,#ff1033,#26001c,#bc32ff,#ff2d24,#fff4a8,#ff0048,#5903c3,#ff002b)
+}
+.rank6{background:linear-gradient(120deg,#46001d,#c91144,#380a59);border:1px solid #ff658b;color:white}
+@media(prefers-reduced-motion:no-preference){
+ [data-rank="6"]:is(.portrait,.card,.draftCard,.prizeFace,#tabs button,.rack span,#upcoming){animation:oilFlow 6s linear infinite}
+}
+:is(#upcoming,.rack span)[data-rank="6"]{clip-path:var(--cut)}
+#book #picks .portrait[data-rank="6"] b{font-size:min(.8cqw,1.4cqh)}
+#book #shelf .portrait[data-rank="6"] b{font-size:min(1.16cqw,2cqh)}
+#deck .card[data-rank="6"]>span{font-size:min(1cqw,1.65cqh)}
+#tierGrid button:last-child strong{font-size:min(1.04cqw,1.68cqh)}
+#book #tiers.filtered{font-size:min(1.11cqw,1.94cqh)}

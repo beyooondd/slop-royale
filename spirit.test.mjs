@@ -6,7 +6,7 @@ import {roster} from './tactics.js'
 const deck=[43,3,7,9,13,14,15,16]
 test('legendary spirit costs two and can enter a fresh deck',()=>{
  assert.equal(rarity[rank[43]],'Легендарная')
- assert.deepEqual(tierOrder.map(i=>rarity[i]),['Обычная','Редкая','Мифическая','Легендарная','Небесная','Абсолютная'])
+ assert.deepEqual(tierOrder.map(i=>rarity[i]),['Обычная','Редкая','Эпическая','Легендарная','Небесная','Абсолютная','Трансцендентная'])
  assert(treasury(roster).place(43,0))
  const g=new Battle({left:deck,right:deck})
  assert(g.play(1,43,-3,-2.5))

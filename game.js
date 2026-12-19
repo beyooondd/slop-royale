@@ -127,7 +127,7 @@ const bank={
  levelUp(i){return !temporaryDeck&&mainBank.levelUp(i)}
 }
 let lineup=bank.deck,rival=bank.deck
-const rarityColor=['#daf9ff','#42c6ff','#f875ff','#ffcb39','#9053ff','#ffad23']
+const rarityColor=['#daf9ff','#42c6ff','#f875ff','#ffcb39','#9053ff','#ffad23','#ff235c']
 const badge=i=>'<span data-hero="'+i+'" class="rank rank'+rank[i]+'">'+rarity[rank[i]]+'</span>'
 let bot=modes.easy,duel=null,sideMe=1,home=true,firstMap=0,roundNo=0,points=[0,0],loot=null,openedAt=-1,waiting=false
 let gallery=-1,turn=0,trial=0,playing=false,done=false,tm=0,hintEnd=0,ending=null,endTime=0
@@ -894,7 +894,7 @@ function galleryView(i){
  modal.hidden=false;modal.className='show';hud.hidden=true
  let h=duel?roster[i]:bank.values(i)
  studio.add(models[i]);halo.material.color.set(h.tone);studio.background=C(0x0d1529)
- modal.innerHTML='<div class="panel"><div id="tabs">'+activeIds.map(j=>'<button data-hero="'+j+'" data-rank="'+rank[j]+'" aria-label="'+roster[j].name+'" style="--picture:'+pictures[j]+';background-image:var(--picture);'+(j===i?'border-color:#ffe295':'')+'"></button>').join('')+'</div><small>'+h.job+'　 •　'+h.cost+' энергии</small>'+badge(i)+'<h1>'+h.name+'</h1><p>'+(h.radius?'Радиус '+h.radius:'Здоровье '+h.hp)+'　　 Урон　'+h.dmg+'</p>'+(h.bonus&&Object.values(h.bonus).some(Boolean)?'<p class="boost">Здоровье +'+h.bonus.hp+'% · Атака +'+h.bonus.dmg+'% · Заряд +'+h.bonus.charge+'%</p>':'')+'<small>'+h.skill+'</small><p>'+h.info+'</p><button class="action" id="attack">Показать атаку</button><p style="text-align:center;font-size:1.64cqh">Потяните за модель, чтобы повернуть</p></div><button class="round">×</button>'
+ modal.innerHTML='<div class="panel"><div id="tabs">'+activeIds.map(j=>'<button data-hero="'+j+'" data-rank="'+rank[j]+'" aria-label="'+roster[j].name+'" style="--picture:'+pictures[j]+';background-image:var(--picture);'+(j===i?'border-color:#ffe295':'')+'"></button>').join('')+'</div><small>'+h.job+'　 •　'+h.cost+' энергии</small>'+badge(i)+'<h1>'+h.name+'</h1><p>'+(h.radius?'Радиус '+h.radius:'Здоровье '+h.hp)+'　　 Урон　'+(i===44?'Смертельный':h.dmg)+'</p>'+(h.bonus&&Object.values(h.bonus).some(Boolean)?'<p class="boost">Здоровье +'+h.bonus.hp+'% · Атака +'+h.bonus.dmg+'% · Заряд +'+h.bonus.charge+'%</p>':'')+'<small>'+h.skill+'</small><p>'+h.info+'</p><button class="action" id="attack">Показать атаку</button><p style="text-align:center;font-size:1.64cqh">Потяните за модель, чтобы повернуть</p></div><button class="round">×</button>'
  modal.querySelector('.round').onclick=close
  ;[...$('tabs').children].forEach((el,j)=>el.onclick=()=>galleryView(activeIds[j]))
  $('attack').onclick=()=>{trial=1;note(420,.44,.06,73,'triangle')}

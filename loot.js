@@ -1,8 +1,8 @@
 import {canCast} from './tactics.js'
 const key='slop.album.v2',legacy='slop.rewards.v1'
 export const celestialChance=1/10000
-export const rank=[3,0,1,0,1,1,4,0,1,0,1,1,2,0,0,0,1,1,0,0,1,0,1,0,2,1,0,1,0,1,2,-1,-1,1,3,2,1,2,4,1,2,1,4,5],rarity=['Обычная','Редкая','Мифическая','Небесная','Абсолютная','Легендарная']
-export const tierOrder=[0,1,2,5,3,4]
+export const rank=[3,0,1,0,1,1,4,0,1,0,1,1,2,0,0,0,1,1,0,0,1,0,1,0,2,1,0,1,0,1,2,-1,-1,1,3,2,1,2,4,1,2,1,4,5,6,5],rarity=['Обычная','Редкая','Эпическая','Небесная','Абсолютная','Легендарная','Трансцендентная']
+export const tierOrder=[0,1,2,5,3,4,6]
 export const activeIds=rank.flatMap((r,i)=>r<0?[]:[i])
 export const chances=[[70,25,5],[40,45,15],[15,45,40]]
 export const boxes=['Лазурный','Магический','Легендарный']
@@ -21,7 +21,7 @@ export function treasury(heroes){
     const val=row?.bonus?.[k]??old?.[i]?.[k]
     bonus[k]=integer(val,0,25)?val:0
    }
-   const owned=[2,5,8,9,12,14,17,18,20,22,23,26,28,30,42,33,34,35,36,37,38,39,40,41,43].includes(i)||starter.includes(i)||Object.values(bonus).some(Boolean)||row?.owned===true
+   const owned=[2,5,8,9,12,14,17,18,20,22,23,26,28,30,42,33,34,35,36,37,38,39,40,41,43,44,45].includes(i)||starter.includes(i)||Object.values(bonus).some(Boolean)||row?.owned===true
    return {owned,level:owned&&integer(row?.level,1,maxLevel)?row.level:1,copies:owned&&integer(row?.copies,0,1e6)?row.copies:0,bonus}
   })
   const valid=deck=>Array.isArray(deck)&&[4,8].includes(deck.length)&&new Set(deck).size===deck.length&&deck.every(i=>integer(i,0,heroes.length-1)&&rows[i].owned)
@@ -46,7 +46,7 @@ export function treasury(heroes){
   const h=heroes[i],{owned,level,copies,bonus:b}=album.rows[i]
   const at=(k,l)=>Math.round((h[k]??0)*(100+b[k]+(l-1)*4)/100)
   const next=level<maxLevel?level:0
-  return {...h,owned,level,copies,need:next,hp:at('hp',level),dmg:at('dmg',level),nextHP:at('hp',level+1),nextDmg:at('dmg',level+1),charge:1+b.charge/100,strength:1+(b.dmg+(level-1)*4)/100,bonus:{...b}}
+  return {...h,...(i===44?{radius:(25+level)/10,nextRadius:(26+level)/10}:{}),owned,level,copies,need:next,hp:at('hp',level),dmg:at('dmg',level),nextHP:at('hp',level+1),nextDmg:at('dmg',level+1),charge:1+b.charge/100,strength:1+(b.dmg+(level-1)*4)/100,bonus:{...b}}
  }
  function place(i,slot){
   reload()

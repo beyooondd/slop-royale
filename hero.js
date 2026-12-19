@@ -1,6 +1,6 @@
 import {whiner} from './whiner.js'
 import {streetPair} from './street-pair.js'
-import {relic,trunk} from './relics.js'
+import {relic,trunk,eclipse,skeleton} from './relics.js'
 import {messenger} from './messenger.js'
 import {slop} from './slop.js'
 import {wolf,goose,capybara} from './mascots.js'
@@ -418,6 +418,8 @@ function limb(b,i,s,h,arms,legs){
 import {artes} from './artes.js'
 export function hero(i){
  if(i===36)return trunk()
+ if(i===44)return eclipse()
+ if(i===45)return skeleton()
  if(i===34||i===35)return relic(i===35)
  if(i===33)return slop()
  if(i===38||i===42)return textureHero(buildHero(i))

@@ -11,8 +11,8 @@ const cardStats=()=>({dealt:0,buildings:0,healing:0,kills:0,plays:0,casts:0})
 const sideState=deck=>({
  deck:deck.slice(),mana:6,lock:0,stats:roster.map(cardStats),spent:0,wasted:0
 })
-export const bodySize=i=>i===30?.5:[19,21,23,43].includes(i)?.213:[2,13,20,22].includes(i)?.385:roster[i]?.stationary?.53:.306
-export const scaleOf=i=>i===30?1.13:[19,21,23,43].includes(i)?.52:[0,1,3,6,38,42].includes(i)?.94:[2,4,5,13,18,22,25,26,39,40,41].includes(i)?.85:.762
+export const bodySize=i=>i===30?.5:[19,21,23,43,45].includes(i)?.213:[2,13,20,22].includes(i)?.385:roster[i]?.stationary?.53:.306
+export const scaleOf=i=>i===30?1.13:[19,21,23,43,45].includes(i)?.52:[0,1,3,6,38,42].includes(i)?.94:[2,4,5,13,18,22,25,26,39,40,41].includes(i)?.85:.762
 export function randomStream(seed){
  let s=seed>>>0
  return ()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}
@@ -152,7 +152,7 @@ export class Battle{
   if(!b.hp||!n||b.side===1&&this.practice?.safe)return
   if(!skill&&a.sad>0)n*=.75
   const cap=b.structure&&skill?(a.radius?.3:.4):1
-  const raw=n*cap*(b.ward>0?.55:1),before=b.hp,armor=b.barrier
+  const raw=a.i===44?n:n*cap*(b.ward>0?.55:1),before=b.hp,armor=b.barrier
   resolveDamage(b,raw)
   const lost=before-b.hp+armor-b.barrier
   const stat=this.record(a)
@@ -210,6 +210,28 @@ export class Battle{
  }
  spell(side,i,x,z,spec,owner=side){
   const a={...spec,i,side,owner,x,z}
+  if(i===44){
+   this.emit('spell',a,{life:1.35,delay:.6})
+   this.after(.6,()=>{
+    this.emit('burst',a,{r:a.radius,tone:a.tone})
+    // Resolve a single snapshot. Death summons are not struck a second time.
+    for(const t of this.foes(a)){
+     if(t.structure||t.stationary||dist2(a,t)>a.radius**2)continue
+     this.damage(a,t,t.hp+t.barrier,true)
+    }
+   })
+   return
+  }
+  if(i===45){
+   this.emit('spell',a,{life:6,delay:0})
+   const skeleton={name:'Скелет',hp:97,dmg:a.dmg,cost:.5,range:.85,speed:1.52,rate:1.02,tone:a.tone}
+   for(let j=0;j<10;j++)this.after(.3+j*.6,()=>{
+    const angle=j*2.39996,r=a.radius*(.45+.19*(j%3))
+    const p={x:x+r*Math.cos(angle),z:z+r*Math.sin(angle)}
+    this.spawn(side,i,p,skeleton,.28,i,false,owner)
+   })
+   return
+  }
   if(i===36){
    const dir=a.dir=this.trio?direction(this.tower(side),a):{x:side,z:0}
    this.emit('spell',a,{life:1.2,delay:0})

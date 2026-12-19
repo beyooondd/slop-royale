@@ -10,7 +10,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
  const $=id=>document.getElementById(id),root=$('album'),clones=[]
  let page=0,filter=0,tier=-1
  let selected=0,model,placing=false,angle,attack=0,pointer
- const featured=[43,42,6,38,34,41,39,40,37,35,36,33,30]
+ const featured=[44,45,43,42,6,38,34,41,39,40,37,35,36,33,30]
  const original=[...featured,...activeIds.filter(i=>!featured.includes(i))]
  let order=original
  const ready=h=>h.owned&&h.need&&h.copies>=h.need
@@ -48,8 +48,8 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
     <p>Один сундук за три победы в серии. Шанс получить лазурный — 57%, магический — 33%, легендарный — 10%.</p>
     <table><tr><th>Герой</th>${rarity.slice(0,3).map(r=>'<th>'+r+'</th>').join('')}</tr>
     ${chances.map((row,j)=>'<tr><td>'+boxes[j]+'</td>'+row.map(n=>'<td>'+n+'%</td>').join('')+'</tr>').join('')}</table>
-    <p>Ван Лин · Небесная карта · 0,01% за победный сундук любого типа. В стартовом сундуке и гарантии его нет. Молния, Фриз и Бревно открыты сразу. До максимального уровня у Молнии есть шанс 8% в легендарном сундуке после проверки Ван Лина и гарантии нового героя. Для остальных наград действует таблица.</p><p>Легендарная карта Тёмного духа и абсолютные карты Влада, Романа и Амира выпадают в группе мифических карт. В каждой редкости сначала выпадают новые герои. После двух повторов гарантирован новый герой из оставшихся. В стартовом сундуке тоже есть эта гарантия.</p>
-    <p>В сундуке 1, 2 или 3 карты героя. Первая открывает его, остальные идут на прокачку до ${maxLevel} уровня. Уровень даёт +4% к базовому здоровью и урону. В дуэлях уровни и бонусы отключены.</p>
+    <p>Ван Лин · Небесная карта · 0,01% за победный сундук любого типа. В стартовом сундуке и гарантии его нет. Молния, Фриз и Бревно открыты сразу. До максимального уровня у Молнии есть шанс 8% в легендарном сундуке после проверки Ван Лина и гарантии нового героя. Для остальных наград действует таблица.</p><p>Копии «Судного дня», «Кладбища», Тёмного духа, Влада, Романа и Амира выпадают в группе эпических карт. В каждой редкости сначала выпадают новые герои. После двух повторов гарантирован новый герой из оставшихся. В стартовом сундуке тоже есть эта гарантия.</p>
+    <p>В сундуке 1, 2 или 3 карты героя. Первая открывает его, остальные идут на прокачку до ${maxLevel} уровня. Уровень даёт +4% к базовому здоровью и урону. У «Судного дня» вместо этого растёт радиус на 0,1 м. В дуэлях уровни и бонусы отключены.</p>
     <button class="chunk sky">ПОНЯТНО</button></div>
    </div>`
   $('leaveAlbum').onclick=()=>menu()
@@ -168,7 +168,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   $('heroSheet').innerHTML=`
    <div class="heroName">${h.name} ${badge(selected)}</div>
    <div class="job">${h.owned?'УР. '+h.level+' · ':''}${h.job} · ${h.cost} энергии</div>
-   <div class="statRow">${h.radius?'<span>Радиус <b>'+h.radius+' м</b></span>':stat('Здоровье',h.hp,h.nextHP)}${selected===28?stat('Бонус',Math.round(h.strength*42)+'%',Math.round((h.strength+.04)*42)+'%'):stat('Урон',h.dmg,h.nextDmg)}</div>
+   <div class="statRow">${selected===44?stat('Радиус',h.radius+' м',h.nextRadius+' м'):h.radius?'<span>Радиус <b>'+h.radius+' м</b></span>':stat('Здоровье',h.hp,h.nextHP)}${selected===44?'<span>Урон <b>Смертельный</b></span>':selected===28?stat('Бонус',Math.round(h.strength*42)+'%',Math.round((h.strength+.04)*42)+'%'):stat('Урон',h.dmg,h.nextDmg)}</div>
    <div class="job">${h.skill}${h.bonus.charge?' · Заряд +'+h.bonus.charge+'%':''}</div>
    <div class="description">${selected===28?h.info.replace('42%',Math.round(h.strength*42)+'%'):h.info}</div>
    <div class="actions">${h.owned?`

@@ -25,7 +25,7 @@ export const decks=[
  {name:'Бездна',ids:[30,3,11,43,25,27,6,19]}
 ]
 export function draftPairs(rand=Math.random){
- const pool=[[11,13,2,7,20,30],[3,24,5,1,9,42,37,41],[12,22,29],[15,16,27,17,34,35,36],[18,25,26],[8,6,10,38,40],[4,21,39],[14,19,23,28,33,43]]
+ const pool=[[11,13,2,7,20,30],[3,24,5,1,9,42,37,41],[12,22,29],[15,16,27,17,34,35,36,44,45],[18,25,26],[8,6,10,38,40],[4,21,39],[14,19,23,28,33,43]]
  return pool.map(group=>{
   const a=group.splice(Math.floor(rand()*group.length),1)[0]
   return [a,group[Math.floor(rand()*group.length)]]
@@ -87,6 +87,10 @@ export function decide(game,side,mode,rand){
     }
     continue
    }
+   if(i===45){
+    for(const t of foes)if(t.structure&&t.awake)score((urgent?0:4)+1-t.hp/t.maxhp,i,t.x,t.z)
+    continue
+   }
    if(i===29){
     const b=lines.slice().sort((a,b)=>a.tower.hp-b.tower.hp)[0].tower
     const goal=b.hp?b:game.tower(-side,2)
@@ -100,11 +104,12 @@ export function decide(game,side,mode,rand){
     const z=b.z+prediction*Math.cos(b.angle)*b.speed||b.z
     let value=0
     for(const t of foes)if((t.x-x)**2+(t.z-z)**2<card.radius**2){
+     if(i===44){if(!t.stationary&&!t.structure)value+=Math.min(5,t.hp/420+.4);continue}
      const dmg=card.dmg*(i===17?3:i===27?3:1)
      if(t.structure)value+=t.hp<=dmg*.30?18:.35
      else value+=Math.min(1.35,t.cost/(t.count||1)*.5)+(t.hp<=dmg?.73:.1)+(t.x*side<-2?.77:0)
     }
-    if(value>1.25||mana>9.6)score(value*1.56-card.cost*.34,i,x,z)
+    if(value>1.25||mana>9.6&&i!==44)score(value*1.56-card.cost*.34,i,x,z)
    }
    continue
   }

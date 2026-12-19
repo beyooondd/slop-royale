@@ -55,3 +55,41 @@ test('Friend invitation and acceptance keep private device keys out of mail',asy
  await post('a','play',b,{id:'abcdefabcd',mode:'duel'})
  assert.equal((await post('b','poll')).body.messages.at(-1).id,'abcdefabcd')
 })
+
+test('Judgment executes only hostile troops in the circle at impact, through shields and wards',()=>{
+ const cards=[44,...deck.slice(1)]
+ const g=new Battle({left:cards,right:cards})
+ const tower=g.tower(-1,0),{x,z}=tower
+ for(const t of g.buildings)t.cd=99
+ const spawn=(s,i,dx)=>g.spawn(s,i,{x:x+dx,z},undefined,10)
+ const tank=spawn(-1,30,-1.6),air=spawn(-1,4,0),building=spawn(-1,18,1.43),friend=spawn(1,11,-2.25)
+ tank.barrier=5000;tank.ward=4
+ const escape=spawn(-1,21,-1),late=spawn(-1,21,-3.4)
+ assert(!g.play(1,44,x,z))
+ g.teams[1].mana=7
+ assert(g.play(1,44,x,z));assert.equal(g.teams[1].mana,0)
+ tick(g,14);assert(tank.hp);assert(air.hp)
+ escape.x=x-3.4;late.x=x-1
+ const restore=g.checkpoint()
+ for(let n=0;n<2;n++){
+  tick(g,6)
+  for(const a of [tank,air,late])assert.equal(a.hp,0)
+  for(const a of [tower,building,friend,escape])assert.equal(a.hp,a.maxhp)
+  assert.equal(g.teams[1].stats[44].kills,3)
+  restore()
+ }
+})
+test('Graveyard summons ten separate melee skeletons, with correct ownership and reproducible positions',()=>{
+ const cards=[45,...deck.slice(1)],g=new Battle({left:cards,right:cards})
+ for(const a of g.buildings)a.cd=100
+ assert(g.play(1,45,-4,-2));assert.equal(g.teams[1].mana,1)
+ const units=()=>g.all.filter(u=>u.i===45)
+ tick(g,30);assert.equal(units().length,2)
+ const restore=g.checkpoint()
+ const finish=()=>{
+  tick(g,160);assert.equal(units().length,10)
+  assert(units().every(u=>u.side===1&&u.owner===1&&!u.radius&&u.dmg===68))
+  return units().map(u=>[u.x,u.z,u.uid])
+ }
+ const first=finish();restore();assert.deepEqual(finish(),first)
+})

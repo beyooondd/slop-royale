@@ -81,7 +81,7 @@ export function targeting(scene,models,camera){
  }
  function show(game,owner,i,p){
   const side=Math.sign(owner)
-  const spec=roster[i]
+  const spec=game.values(Math.sign(owner),i)
   layer.visible=true;grid.visible=!spec.radius&&!game.trio
   zone.visible=game.trio&&!spec.radius
   if(zone.visible){const home=game.tower(owner);zone.position.set(home.x,.05,home.z)}
@@ -325,7 +325,7 @@ export function squadView(scene,models,camera,fire){
     }
     v.clock.visible=!!deploy
     if(deploy)v.clock.geometry.setDrawRange(0,Math.max(3,Math.round((1-deploy)*72)*6))
-    v.body.position.y=(a.flying?.85+.066*sin(t*4):0)+.59*deploy**3+sin(a.jump*PI/.37)*.62
+    v.body.position.y=(a.i===45?-1.35*deploy:0)+(a.flying?.85+.066*sin(t*4):0)+.59*deploy**3+sin(a.jump*PI/.37)*.62
     v.body.rotation.z=a.stun?.08*sin(36*t):0
     v.dome.visible=shield||a.mirror>0
     if(v.wake){

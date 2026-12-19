@@ -6,7 +6,7 @@ globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(
 const heroes=roster
 assert.equal(rank.length,heroes.length)
 const bank=treasury(heroes)
-assert.equal(bank.owned,33)
+assert.equal(bank.owned,35)
 assert(!bank.place(0,1))
 assert.deepEqual(bank.deck,starter)
 assert(!bank.values(0).owned)
@@ -25,7 +25,7 @@ for(let i=0;i<2;i++)assert(!bank.prize(()=>.91).isNew)
 assert(bank.prize(()=>.91).isNew)
 let seed=19
 const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
-for(let i=0;i<2400;i++){const {i:id}=bank.prize(()=>Math.max(celestialChance,rng()));bank.levelUp(id)}
+for(let i=0;i<4800;i++){const {i:id}=bank.prize(()=>Math.max(celestialChance,rng()));bank.levelUp(id)}
 assert.equal(bank.owned,rank.filter(r=>r>=0).length-1)
 for(let i=1;i<rank.length;i++){
  if(rank[i]<0)continue
@@ -38,7 +38,7 @@ assert.equal(bank.prize(()=>.0000999).i,0)
 assert(bank.place(0,7))
 store.clear()
 store.set('slop.rewards.v1',JSON.stringify({4:{dmg:13},1:{hp:24}}))
-assert.equal(treasury(heroes).owned,35)
+assert.equal(treasury(heroes).owned,37)
 assert.equal(treasury(heroes).values(4).dmg,Math.round(heroes[4].dmg*1.13))
 store.clear()
 store.set('slop.album.v2',JSON.stringify({deck:[0,3,2,5],rows:[{owned:true,level:4}]}))
