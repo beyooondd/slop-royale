@@ -11,8 +11,8 @@ const cardStats=()=>({dealt:0,buildings:0,healing:0,kills:0,plays:0,casts:0})
 const sideState=deck=>({
  deck:deck.slice(),mana:6,lock:0,stats:roster.map(cardStats),spent:0,wasted:0
 })
-export const bodySize=i=>i===30?.5:[19,21,23].includes(i)?.213:[2,13,20,22].includes(i)?.385:roster[i]?.stationary?.53:.306
-export const scaleOf=i=>i===30?1.13:[19,21,23].includes(i)?.52:[0,1,3,6,38,42].includes(i)?.94:[2,4,5,13,18,22,25,26,39,40,41].includes(i)?.85:.762
+export const bodySize=i=>i===30?.5:[19,21,23,43].includes(i)?.213:[2,13,20,22].includes(i)?.385:roster[i]?.stationary?.53:.306
+export const scaleOf=i=>i===30?1.13:[19,21,23,43].includes(i)?.52:[0,1,3,6,38,42].includes(i)?.94:[2,4,5,13,18,22,25,26,39,40,41].includes(i)?.85:.762
 export function randomStream(seed){
  let s=seed>>>0
  return ()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}
@@ -393,7 +393,27 @@ export class Battle{
   const wing=this.tower(-a.side,a.l)
   return wing.hp?wing:this.tower(-a.side,2)
  }
+ vortex(a){
+  const p={x:a.x,z:a.z},radius=2.4
+  this.death(a)
+  this.emit('vortex',p,{radius,life:1.5})
+  const pulse=()=>{
+   for(const t of this.foes(a)){
+    const d=distance(t,p)
+    if(d>radius)continue
+    if(d>.04)bump(t,p.x,p.z,-Math.min(.43,d*.55))
+    this.damage(a,t,a.dmg/10,true)
+   }
+  }
+  pulse()
+  for(let n=1;n<10;n++)this.after(.15*n,pulse)
+ }
  attack(a,b){
+  if(a.i===43){
+   a.leap={x:a.x,z:a.z,tx:b.x,tz:b.z,tick:this.elapsed}
+   a.jump=.37;a.swing=1;a.running=0
+   return
+  }
   const {i}=a
   const ranged=a.structure||a.range>=2
   const jumping=i===20&&a.running>=1.99||i===23
@@ -486,6 +506,13 @@ export class Battle{
    a.walk=0
    if(a.stationary&&(a.lifetime-=dt)<=0){this.death(a);return}
    if(!this.stop)charge(a,dt*3.68)
+  }
+  if(a.leap){
+   if(a.stun){a.leap=null;a.jump=0;contain(a);return}
+   const l=a.leap,u=min(1,(this.elapsed-l.tick)/11)
+   a.x=l.x+(l.tx-l.x)*u;a.z=l.z+(l.tz-l.z)*u
+   if(u===1)this.vortex(a)
+   return
   }
   if(a.i===40){
    a.cycle=a.cycle%cycleTicks+1

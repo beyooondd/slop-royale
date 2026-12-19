@@ -207,36 +207,36 @@
  --glint:#6bfbff;
  --foil:conic-gradient(from var(--hueTurn,0deg),#ff3266,#ffb629,#faff72,#50ff82,#4fffff,#4473ff,#bf53ff,#ff55df,#ff3266)
 }
-:is(#book .portrait,#deck .card,.portrait,.drafting .draftCard):is([data-rank="3"],[data-rank="4"]){
+:is(#book .portrait,#deck .card,.portrait,.drafting .draftCard):is([data-rank="3"],[data-rank="4"],[data-rank="5"]){
  position:relative;isolation:isolate;border:0;background:none;box-shadow:none;padding:0;overflow:visible;
  filter:drop-shadow(0 .45cqh .12cqh #060c29) drop-shadow(0 0 .45cqh var(--glint))
 }
-:is(.portrait,.card,.draftCard):is([data-rank="3"],[data-rank="4"]):before{
+:is(.portrait,.card,.draftCard):is([data-rank="3"],[data-rank="4"],[data-rank="5"]):before{
  content:'';position:absolute;inset:0;clip-path:var(--cut);background:var(--foil);pointer-events:none;z-index:-1
 }
-:is(#book .portrait,#deck .card,.portrait,.drafting .draftCard):is([data-rank="3"],[data-rank="4"])>:is(div,span:first-child){
+:is(#book .portrait,#deck .card,.portrait,.drafting .draftCard):is([data-rank="3"],[data-rank="4"],[data-rank="5"])>:is(div,span:first-child){
  position:absolute;inset:5.7%;width:auto;height:auto;border-radius:0;clip-path:var(--cut);background-position:50% 44%
 }
 :is(#book .portrait,#deck .card,.portrait,.drafting .draftCard)[data-rank="4"]>:is(div,span:first-child){inset:6.4% 8%}
-#deck .card:is([data-rank="3"],[data-rank="4"]):after{display:none}
-:is(#book .portrait,#deck .card,.draftCard,.floatingCard):is([data-rank="3"],[data-rank="4"])>:is(b,span:not(:first-child)){
+#deck .card:is([data-rank="3"],[data-rank="4"],[data-rank="5"]):after{display:none}
+:is(#book .portrait,#deck .card,.draftCard,.floatingCard):is([data-rank="3"],[data-rank="4"],[data-rank="5"])>:is(b,span:not(:first-child)){
  background:linear-gradient(180deg,#233261f5,#080e26);border:solid .17cqh var(--glint);border-radius:.7cqh;
  left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;bottom:6%;padding:.17em .39em;width:max-content;max-width:108%;line-height:1.04
 }
-.drafting .draftCard:is([data-rank="3"],[data-rank="4"]) b{bottom:15%}
-:is(#book .placing .portrait,#book .portrait:is(.picked,.dropHere),#deck .card:is(.chosen,.ready)):is([data-rank="3"],[data-rank="4"]){
+.drafting .draftCard:is([data-rank="3"],[data-rank="4"],[data-rank="5"]) b{bottom:15%}
+:is(#book .placing .portrait,#book .portrait:is(.picked,.dropHere),#deck .card:is(.chosen,.ready)):is([data-rank="3"],[data-rank="4"],[data-rank="5"]){
  filter:drop-shadow(0 0 .35cqh #fff87b) drop-shadow(0 0 1.5cqh #ffb217)
 }
-:is(#upcoming,.rack span,.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"]){
+:is(#upcoming,.rack span,.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"],[data-rank="5"]){
  border:none;box-shadow:none;background:var(--foil)!important;isolation:isolate
 }
-:is(.rack span,.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"]){position:relative}
-:is(#upcoming,.rack span,.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"]):after{
+:is(.rack span,.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"],[data-rank="5"]){position:relative}
+:is(#upcoming,.rack span,.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"],[data-rank="5"]):after{
  content:'';position:absolute;inset:6%;background:var(--picture) center/cover;clip-path:var(--cut);pointer-events:none;z-index:-1
 }
 :is(#upcoming,.rack span,.prizeFace,#tabs button)[data-rank="3"]{background:none!important}
 :is(#upcoming,.rack span,.prizeFace,#tabs button)[data-rank="3"]:after{inset:0;background:var(--picture) center/cover;filter:none}
-:is(.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"]){clip-path:var(--cut);background:var(--foil)!important}
+:is(.prizeFace,#tabs button):is([data-rank="3"],[data-rank="4"],[data-rank="5"]){clip-path:var(--cut);background:var(--foil)!important}
 :is(.prizeFace,#tabs button)[data-rank="3"]:after{inset:7%}
 @keyframes oilPulse{50%{scale:1.045 1.02}}
 @media(prefers-reduced-motion:no-preference){
@@ -252,10 +252,25 @@
 #rarities header{display:flex;align-items:center;justify-content:space-between}
 #rarities h2{margin:0;font:4.7cqh R;text-shadow:0 .41cqh #0a214a}
 #rarities #tierClose{font-size:4cqh;padding:0;width:8cqh;height:8cqh;background:linear-gradient(#ff7163,#c22346)}
-#tierGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:1cqh;margin:3cqh 0}
+#tierGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:1cqh;margin:3cqh 0}
 #tierGrid button{min-width:0;padding:2.6cqh 0;display:grid;justify-items:center;gap:2cqh;border-radius:2cqh;background:#091844b3;border:.32cqh solid #6386c0;font:3.05cqh R}
 #tierGrid button:is(:hover,[aria-pressed=true]){background:#183c8f;border-color:#fff397}
 #tierGrid .portrait{width:72%;aspect-ratio:4/5}
-#tierGrid strong{font:400 min(1.39cqw,2.28cqh) R;color:#fff4bb}
-#tierGrid button:last-child strong{font-size:min(1.2cqw,1.92cqh)}
+#tierGrid strong{font:400 min(1.52cqw,2.1cqh) R;color:#fff4bb}
+.tierSort{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.5cqh}
+#rarities .tierSort button{width:100%;font-size:min(2.1cqw,3cqh);white-space:nowrap;padding:.8cqh}
+.rank5{background:linear-gradient(135deg,#fffcd7,#ffad11 28%,#ff6319 48%,#fff5a2 71%,#ff8800);text-shadow:0 .2cqh #632400}
+/* Legendary crowned shield */
+[data-rank="5"]{
+ --cut:polygon(0 6%,26% 15%,50% 0,74% 15%,100% 6%,95% 35%,100% 43%,94% 74%,82% 86%,50% 100%,18% 86%,6% 74%,0 43%,5% 35%);
+ --glint:#ffbd36;
+ --foil:linear-gradient(125deg,#fff9be 5%,#ffb10c 24%,#fff9b0 34%,#ff7b00 48%,#ffec76 62%,#ffe8ac 75%,#e35e02 87%)
+}
+:is(#book .portrait,#deck .card,.portrait,.drafting .draftCard)[data-rank="5"]>:is(div,span:first-child){
+ inset:7% 7% 6%;background-position:center 45%
+}
+:is(#upcoming,.rack span)[data-rank="5"]{clip-path:var(--cut)}
+#book #picks .portrait[data-rank="5"] b{font-size:min(.8cqw,1.42cqh)}
+#book #shelf .portrait[data-rank="5"] b{font-size:min(1.19cqw,2.1cqh)}
+#deck .card[data-rank="5"]>span{font-size:min(1cqw,1.72cqh)}
 #rarities #allTiers{margin:auto;min-height:9cqh;font-size:3.5cqh}

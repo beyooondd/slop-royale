@@ -127,7 +127,7 @@ const bank={
  levelUp(i){return !temporaryDeck&&mainBank.levelUp(i)}
 }
 let lineup=bank.deck,rival=bank.deck
-const rarityColor=['#daf9ff','#42c6ff','#f875ff','#ffcb39','#9053ff']
+const rarityColor=['#daf9ff','#42c6ff','#f875ff','#ffcb39','#9053ff','#ffad23']
 const badge=i=>'<span data-hero="'+i+'" class="rank rank'+rank[i]+'">'+rarity[rank[i]]+'</span>'
 let bot=modes.easy,duel=null,sideMe=1,home=true,firstMap=0,roundNo=0,points=[0,0],loot=null,openedAt=-1,waiting=false
 let gallery=-1,turn=0,trial=0,playing=false,done=false,tm=0,hintEnd=0,ending=null,endTime=0

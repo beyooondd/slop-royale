@@ -6,7 +6,7 @@ globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(
 const heroes=roster
 assert.equal(rank.length,heroes.length)
 const bank=treasury(heroes)
-assert.equal(bank.owned,32)
+assert.equal(bank.owned,33)
 assert(!bank.place(0,1))
 assert.deepEqual(bank.deck,starter)
 assert(!bank.values(0).owned)
@@ -38,7 +38,7 @@ assert.equal(bank.prize(()=>.0000999).i,0)
 assert(bank.place(0,7))
 store.clear()
 store.set('slop.rewards.v1',JSON.stringify({4:{dmg:13},1:{hp:24}}))
-assert.equal(treasury(heroes).owned,34)
+assert.equal(treasury(heroes).owned,35)
 assert.equal(treasury(heroes).values(4).dmg,Math.round(heroes[4].dmg*1.13))
 store.clear()
 store.set('slop.album.v2',JSON.stringify({deck:[0,3,2,5],rows:[{owned:true,level:4}]}))
@@ -50,7 +50,7 @@ for(const [tier,roll] of [.1,.6,.95].entries()){
  for(let j=0;j<100;j++){
   store.clear()
   const a=[roll,celestialChance,(j+.5)/100,0,0],p=treasury(heroes).prize(()=>a.shift())
-  counts[rank[p.i]===4?2:rank[p.i]]++
+  counts[rank[p.i]>=4?2:rank[p.i]]++
  }
  assert.deepEqual(counts,chances[tier])
 }

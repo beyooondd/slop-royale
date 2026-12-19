@@ -114,11 +114,11 @@ export function steer(a,target,step,all){
 export function separate(all){
  for(let j=0;j<all.length;j++){
   const a=all[j]
-  if(!a.hp)continue
+  if(!a.hp||a.leap)continue
   const fixed=a.structure||a.stationary
   for(let k=j+1;k<all.length;k++){
    const b=all[k]
-   if(!b.hp||!!b.flying!==!!a.flying)continue
+   if(!b.hp||b.leap||!!b.flying!==!!a.flying)continue
    const locked=b.structure||b.stationary
    if(fixed&&locked)continue
    let x=b.x-a.x,z=b.z-a.z

@@ -35,7 +35,7 @@ test('all live cards have distinct WebP covers, Absolute outranks Celestial',asy
  const {default:covers}=await import('./art/covers.js')
  const {rank,activeIds,rarity}=await import('./loot.js')
  const {roster}=await import('./tactics.js')
- assert.deepEqual(rarity.slice(-2),['Небесная','Абсолютная'])
+ assert.deepEqual([rarity[3],rarity[4]],['Небесная','Абсолютная'])
  assert.deepEqual(activeIds.filter(i=>rank[i]===4),[6,38,42])
  assert.deepEqual([roster[6].hp,roster[6].dmg],[1989,215])
  assert.equal(new Set(activeIds.map(i=>covers[i])).size,activeIds.length)

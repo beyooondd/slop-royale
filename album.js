@@ -1,4 +1,4 @@
-import {activeIds,rank,boxes,chances,rarity,maxLevel} from './loot.js'
+import {tierOrder,activeIds,rank,boxes,chances,rarity,maxLevel} from './loot.js'
 import {opponent} from './optimize.js'
 import {deckDrag,relativePoint} from './controls.js'
 import {Color} from 'three'
@@ -10,8 +10,9 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
  const $=id=>document.getElementById(id),root=$('album'),clones=[]
  let page=0,filter=0,tier=-1
  let selected=0,model,placing=false,angle,attack=0,pointer
- const featured=[42,6,38,34,41,39,40,37,35,36,33,30]
- const order=[...featured,...activeIds.filter(i=>!featured.includes(i))]
+ const featured=[43,42,6,38,34,41,39,40,37,35,36,33,30]
+ const original=[...featured,...activeIds.filter(i=>!featured.includes(i))]
+ let order=original
  const ready=h=>h.owned&&h.need&&h.copies>=h.need
  function notify(){
   $('albumBtn').querySelector('i').hidden=!bank.welcome&&!activeIds.some(i=>ready(bank.values(i)))
@@ -21,7 +22,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   root.replaceChildren()
  }
  function show(i){
-  bank.reload();tier=-1;filter=0;page=Math.floor(order.indexOf(i??order[0])/10)
+  bank.reload();order=original;tier=-1;filter=0;page=Math.floor(order.indexOf(i??order[0])/10)
   $('home').hidden=true
   root.hidden=false
   root.innerHTML=`
@@ -37,9 +38,9 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
    </section>
    <div id="rarities" hidden>
     <section role="dialog" aria-modal="true" aria-labelledby="tiersHeading">
-     <header><h2 id="tiersHeading">РЕДКОСТИ КАРТ</h2><button class="minor" id="tierClose" aria-label="Закрыть">×</button></header>
+     <header><h2 id="tiersHeading">ФИЛЬТР ПО РЕДКОСТИ</h2><button class="minor" id="tierClose" aria-label="Закрыть">×</button></header>
      <div id="tierGrid"></div>
-     <button id="allTiers" class="chunk sky">Все редкости</button>
+     <div class="tierSort"><button class="minor" id="topTier">↓ Сначала высшие</button><button id="allTiers" class="chunk sky">Все редкости</button><button class="minor" id="lowTier">↑ Сначала низшие</button></div>
     </section>
    </div>
    <div id="rules" hidden>
@@ -47,7 +48,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
     <p>Один сундук за три победы в серии. Шанс получить лазурный — 57%, магический — 33%, легендарный — 10%.</p>
     <table><tr><th>Герой</th>${rarity.slice(0,3).map(r=>'<th>'+r+'</th>').join('')}</tr>
     ${chances.map((row,j)=>'<tr><td>'+boxes[j]+'</td>'+row.map(n=>'<td>'+n+'%</td>').join('')+'</tr>').join('')}</table>
-    <p>Ван Лин · Небесная карта · 0,01% за победный сундук любого типа. В стартовом сундуке и гарантии его нет. Молния, Фриз и Бревно открыты сразу. До максимального уровня у Молнии есть шанс 8% в легендарном сундуке после проверки Ван Лина и гарантии нового героя. Для остальных наград действует таблица.</p><p>Абсолютные карты Влада, Романа и Амира выпадают в группе мифических карт. В каждой редкости сначала выпадают новые герои. После двух повторов гарантирован новый герой из оставшихся. В стартовом сундуке тоже есть эта гарантия.</p>
+    <p>Ван Лин · Небесная карта · 0,01% за победный сундук любого типа. В стартовом сундуке и гарантии его нет. Молния, Фриз и Бревно открыты сразу. До максимального уровня у Молнии есть шанс 8% в легендарном сундуке после проверки Ван Лина и гарантии нового героя. Для остальных наград действует таблица.</p><p>Легендарная карта Тёмного духа и абсолютные карты Влада, Романа и Амира выпадают в группе мифических карт. В каждой редкости сначала выпадают новые герои. После двух повторов гарантирован новый герой из оставшихся. В стартовом сундуке тоже есть эта гарантия.</p>
     <p>В сундуке 1, 2 или 3 карты героя. Первая открывает его, остальные идут на прокачку до ${maxLevel} уровня. Уровень даёт +4% к базовому здоровью и урону. В дуэлях уровни и бонусы отключены.</p>
     <button class="chunk sky">ПОНЯТНО</button></div>
    </div>`
@@ -59,9 +60,10 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   $('tiers').onclick=()=>{
    panel.hidden=false
    $('tierGrid').replaceChildren()
-   for(const r of [0,1,2,3,4]){
+   for(const r of tierOrder){
     const ids=order.filter(i=>rank[i]===r),i=ids[0]
     const b=document.createElement('button')
+    b.dataset.tier=r
     b.setAttribute('aria-pressed',String(tier===r))
     b.innerHTML='<span class="portrait r'+r+'" data-hero="'+i+'" data-rank="'+r+'"><div></div></span><strong>'+rarity[r]+'</strong><span>'+ids.filter(id=>bank.values(id).owned).length+' / '+ids.length+'</span>'
     b.querySelector('div').style.backgroundImage=pictures[i]
@@ -72,7 +74,15 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   }
   $('tierClose').onclick=dismiss
   panel.onclick=e=>{if(e.target===panel)dismiss()}
-  $('allTiers').onclick=()=>{tier=-1;filter=page=0;dismiss();paint()}
+  function sortTiers(dir){
+   tier=-1;filter=page=0
+   order=dir?original.slice().sort((a,b)=>dir*(tierOrder.indexOf(rank[a])-tierOrder.indexOf(rank[b]))):original
+   $('tiers').dataset.direction=dir<0?' ↓':dir>0?' ↑':''
+   dismiss();choose(order[0],false)
+  }
+  $('topTier').onclick=()=>sortTiers(-1)
+  $('lowTier').onclick=()=>sortTiers(1)
+  $('allTiers').onclick=()=>sortTiers(0)
   $('category').onclick=()=>{filter=tier<0?(filter+1)%5:0;tier=-1;page=0;paint()}
   $('prevPage').onclick=()=>{page--;paint()}
   $('nextPage').onclick=()=>{page++;paint()}
@@ -141,7 +151,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   const count=Math.max(1,Math.ceil(ids.length/10))
   page=(page+count)%count
   $('tiers').classList.toggle('filtered',tier>=0)
-  $('tiers').textContent=tier<0?'Редкости':rarity[tier]
+  $('tiers').textContent=tier<0?'Редкости'+($('tiers').dataset.direction||' ▾'):rarity[tier]
   $('category').textContent=tier>=0?'Все карты ×':['Все карты','Бойцы','Магия','Здания','Открытые'][filter]+' ▾'
   $('pages').querySelector('span').textContent=(page+1)+' / '+count
   $('nextPage').disabled=$('prevPage').disabled=count<2

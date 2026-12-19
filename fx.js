@@ -246,6 +246,29 @@ export function battleEffects(scene,camera,note){
    })
   }
  }
+ function vortex({x,z},{life,radius}){
+  note(244,life,.11,32,'triangle')
+  halo(x,.22,z,0x9d37ff,5,life,.74)
+  // Tapered helical ribbons leave gaps so trapped troops stay visible.
+  for(let j=0;j<4;j++){
+   const pos=[],ix=[]
+   for(let k=0;k<=54;k++){
+    const u=k/54,angle=u*TAU*1.32+j*PI/2,r=.21+u*radius*.82
+    const y=.09+u*u*1.55,h=(j%2?.052:.44)*sin(PI*u)
+    for(const dy of [0,h])pos.push(r*cos(angle),y+dy,r*sin(angle))
+    const n=k*2
+    if(k)ix.push(n-2,n-1,n,n,n-1,n+1)
+   }
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(ix)
+   const o=new T.Mesh(g,mat(j%2?0xce72ff:0x090218))
+   o.position.set(x,0,z)
+   add(o,life,t=>{
+    const f=Math.min(1,t*9,(1-t)*5)
+    o.rotation.y=-t*TAU*3;o.scale.setScalar(f);o.material.opacity=.93*f
+   })
+  }
+ }
  function ultimate(a){
   if(a.i===38){
    note(170,.9,.16,39,'triangle')
@@ -327,6 +350,7 @@ export function battleEffects(scene,camera,note){
     if(a.i===15)for(let k=0;k<3;k++)arc({x:a.x+.41*k,z:a.z-1.8,flying:true},a,0xcefbff)
     if(a.i===16){rumble=.13;note(82,.36,.1,32,'triangle')}
     break
+   case 'vortex':vortex(a,b);break
    case 'spill':
     sparks(b,0xffc940,.84,.37,9)
     note(214,.135,.026,377,'sine')

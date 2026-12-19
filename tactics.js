@@ -45,7 +45,8 @@ export const roster=[
  {name:'Алкаш',job:'Завсегдатай бара',skill:'На посошок',info:'С каждым ударом разливает алкоголь на 2 с. В луже радиусом 1,5 м наземные враги двигаются и атакуют вдвое медленнее.',hp:1040,dmg:117,range:1.24,rate:1.39,speed:.93,cost:3,tone:0xffab28},
  {name:'Наркоман',job:'Уличный боец',skill:'Качели',info:'После укола 3 с двигается и атакует на 50% быстрее, затем на 2 с замедляется вдвое. Повторяет укол каждые 7 с.',hp:770,dmg:118,range:1.09,rate:.97,speed:1.31,cost:3,tone:0xb1ff37},
  {name:'Нытик',job:'Мастер жалоб',skill:'Ну почему я?!',info:'Стреляет слезами. С первого выстрела и далее через один ноет 1,5 с. В радиусе 3,3 м обычные атаки вражеских бойцов слабеют на 25%.',hp:525,dmg:74,range:2.95,rate:1.22,speed:1.03,cost:2,tone:0x54dfff},
- {name:'Влад',job:'Маг грозы',skill:'Грозовой импульс',info:'Бьёт по земле и воздуху. Ульта наносит 480 урона в радиусе 2,6 м вокруг ближайшей цели и оглушает бойцов на 1 с.',hp:1870,dmg:245,range:3.25,speed:1.13,rate:1.17,cost:6,tone:0xbaff32,robe:0xb2ed1a,hair:0xe9a33f,eye:0x66ae22}
+ {name:'Влад',job:'Маг грозы',skill:'Грозовой импульс',info:'Бьёт по земле и воздуху. Ульта наносит 480 урона в радиусе 2,6 м вокруг ближайшей цели и оглушает бойцов на 1 с.',hp:1870,dmg:245,range:3.25,speed:1.13,rate:1.17,cost:6,tone:0xbaff32,robe:0xb2ed1a,hair:0xe9a33f,eye:0x66ae22},
+ {name:'Тёмный дух',job:'Дух вихря',skill:'Чёрное торнадо',info:'Прыгает к цели и исчезает. Вихрь 1,5 с стягивает наземных и воздушных врагов в радиусе 2,4 м и наносит до 240 урона за 10 ударов.',hp:315,dmg:240,range:1.9,speed:2.06,rate:1,cost:2,tone:0xc079ff}
 ]
 
 // Only heroes can build an ultimate. Squads, siege payloads and totems
@@ -54,7 +55,7 @@ export const canCast=i=>i<15||i===18||i===20||i===24||i===30||i===42||i===37||i=
 export const outageRadius=3.6
 export const inOutage=(a,t)=>t.hp>0&&a.side!==t.side&&!t.structure&&!t.stationary&&
  (t.x-a.x)**2+(t.z-a.z)**2<=outageRadius**2
-export const canHitAir=i=>[1,3,4,5,9,10,18,21,23,24,25,37,38,41,42].includes(i)
+export const canHitAir=i=>[1,3,4,5,9,10,18,21,23,24,25,37,38,41,42,43].includes(i)
 export const targetLabel=i=>{
  const c=roster[i]
  if(c.radius)return i===28?'Союзники':'По области'

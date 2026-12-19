@@ -263,7 +263,30 @@ function podium(){
  }
  return p
 }
+function darkSpirit(){
+ const p=group(),b=group(p,0,.91),violet=0xac45ff,coal=0x1a0c32
+ ball(b,coal,0,0,0,.66,.60,.59,silk,32)
+ for(const s of sides){
+  tuft(b,coal,[s*.34,.19,0],[s*.75,.47,-.15],[s*.48,.86,-.27],.24)
+  tuft(b,violet,[s*.35,.27,-.02],[s*.72,.5,-.15],[s*.49,.88,-.27],.12)
+  ball(b,violet,s*.258,.083,.51,.223,.139,.066,lit,20).rotation.z=s*.48
+  ball(b,0xffdbff,s*.259,.085,.53,.184,.105,.055,lit,20).rotation.z=s*.48
+  ball(b,coal,s*.76,-.117,.23,.198,.21,.23,silk)
+  for(let k=0;k<3;k++)ball(b,0x331450,s*(.63+k*.102),-.096,.395,.079,.102,.083,silk)
+  rod(b,0xffcfff,[s*.134,-.16,.58],[s*.119,-.274,.56],.046,.003,lit)
+ }
+ tuft(b,coal,[0,.24,0],[-.34,.9,-.08],[.23,1.19,-.3],.38)
+ tuft(b,violet,[0,.46,.15],[-.31,.88,.09],[.23,1.2,-.3],.103)
+ line(b,violet,[[-.273,-.091,.536],[0,-.196,.578],[.273,-.091,.536]],.033,lit,14)
+ batch(b)
+ p.userData.pose=(t,walk,hit,cast)=>{
+  b.position.y=.9+.094*sin(t*5)+.37*sin(cast*PI)
+  b.rotation.set(-.18+walk*.16+hit*.51,cast*TAU,.085*sin(t*4))
+ }
+ return p
+}
 export function menagerie(i){
+ if(i===43)return darkSpirit()
  const unit=[()=>cat(false),()=>cat(true),()=>bird(false),hamster,dumpling,()=>bird(true),relay,()=>crate(false),()=>dance(true),()=>dance(false),()=>crate(true),null,podium][i-19]()
  unit.userData.pose(0,0,0,0)
  return unit
