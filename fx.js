@@ -221,13 +221,14 @@ export function battleEffects(scene,camera,note){
    })
   }
   if(!sun)return
-  const shadeLayer=document.getElementById('vignette')
+  const shadeLayer=document.getElementById('eclipseShade')
   shadeLayer.getAnimations().filter(anim=>anim.id==='eclipse').forEach(anim=>anim.cancel())
   shadeLayer.animate([
-   {backgroundColor:'transparent'},
-   {backgroundColor:'rgba(12,0,31,.22)',offset:.43},
-   {backgroundColor:'rgba(17,0,34,.24)',offset:.49},
-   {backgroundColor:'transparent'}
+   {opacity:0},
+   {opacity:.82,offset:.36},
+   {opacity:1,offset:.45},
+   {opacity:.83,offset:.55},
+   {opacity:0}
   ],{id:'eclipse',duration:life*1000,easing:'linear'})
   const disk=new T.Mesh(new T.SphereGeometry(.55,24,16),mat(0x05000c))
   const corona=new T.Mesh(new T.TorusGeometry(.56,.058,8,48),mat(red))
@@ -384,7 +385,7 @@ export function battleEffects(scene,camera,note){
     note(92,.27,.11,367,'triangle');break
    case 'land':blast(a.x,a.z,real(a.side),a.count?.42:.86);break
    case 'burst':
-    if(a.i===44&&!matchMedia('(prefers-reduced-motion: reduce)').matches)rumble=Math.max(rumble,.105)
+    if(a.i===44&&!matchMedia('(prefers-reduced-motion: reduce)').matches)rumble=Math.max(rumble,.245)
     blast(a.x,a.z,b.tone,b.r);break
    case 'shield':halo(a.x,.96,a.z,0xffca41,2,.65);break
    case 'hit':

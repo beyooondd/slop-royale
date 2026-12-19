@@ -88,25 +88,40 @@ export function mix(ac,settings){
    o.connect(v).connect(p).connect(fx)
    o.start(t);o.stop(t+life+.01)
   }
+  // A filtered breath closes in before the strike and falls away after it.
+  const wind=ac.createBufferSource(),band=ac.createBiquadFilter(),env=ac.createGain()
+  wind.buffer=noise
+  band.type='bandpass'
+  band.Q.value=1.6
+  band.frequency.setValueAtTime(impact?840:270,now)
+  band.frequency.exponentialRampToValueAtTime(impact?110:1450,now+.65)
+  env.gain.setValueAtTime(0,now)
+  env.gain.linearRampToValueAtTime(impact?.28:.15,now+(impact?.012:.52))
+  env.gain.exponentialRampToValueAtTime(.0001,now+.8)
+  wind.connect(band).connect(env).connect(fx)
+  wind.start(now)
   if(!impact){
    voice(49,73.42,.105,.52,1.08,'triangle')
    voice(146.83,146.83,.066,.46,1.56)
    voice(219,220,.051,.49,1.48,'sine',0,-.52)
    voice(222,220,.051,.49,1.48,'sine',0,.52)
-   voice(441,880,.026,.55,.88)
+   voice(155.56,147,.043,.55,1.25,'triangle',0,-.38)
+   voice(311,620,.021,.55,.96)
    return
   }
-  dip(.22)
+  dip(.32)
   voice(122,46,.26,.012,.48)
-  voice(74,54,.145,.045,1.63,'triangle')
+  voice(74,49,.16,.045,1.8,'triangle')
+  voice(111,67,.082,.08,1.65,'triangle',.04)
+  voice(156,139,.048,.22,2.4,'sine',.09,.38)
   // Soft minor chord and long, staggered bell reflections above the sub.
   for(const [j,hz] of [146.83,220,293.66,349.23,440].entries()){
    const pan=j%2?.54:-.54
    voice(hz*.995,hz*1.004,.063-j*.007,.095,2.1,'triangle',.019*j,pan)
    voice(hz*2.006,hz*2,.021-j*.003,.13,2.45,'sine',.084+j*.041,-pan)
   }
-  voice(1174.66,1172,.032,.008,1.94)
-  voice(1176,1174,.013,.024,1.78,'sine',.22,.55)
+  voice(622.25,583,.022,.008,1.94)
+  voice(620,580,.012,.024,1.78,'sine',.22,.55)
  }
  const times=new Map()
  function event(type,a,b,side){
