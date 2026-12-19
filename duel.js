@@ -49,7 +49,7 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
  const token=resume?.token??randomId(16)
  let id=resume?.id||code,session=null,closed=false
  async function post(op,values={}){
-  const payload={id,token,protocol,op,mode:mode==='duel'?undefined:mode,...values}
+  const payload={id,token,protocol,op,mode:(mode==='duel'||mode==='double'&&op!=='create')?undefined:mode,...values}
   let result
   if(file)result=await roomRequest(cache,payload)
   else{
@@ -181,7 +181,7 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
      s.joined=true
      const decks={[seat]:info.deck}
      for(const n of others)decks[n]=s.peers[n].deck
-     if(checkpoint&&!file&&mode==='duel'){
+     if(checkpoint&&!file&&(mode==='duel'||mode==='double')){
       s.link=directLink(seat===1,()=>s.inputs,rows=>{
        if(!s.recover&&session===s)preview(s.peers[-seat],rows,changed)
       })
@@ -204,7 +204,7 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
   }
   s.priority=()=>{
    if(s.link?.open)s.link.send()
-   else if(busy&&!file&&mode==='duel'&&rtt>70){
+   else if(busy&&!file&&(mode==='duel'||mode==='double')&&rtt>70){
     post('urgent',{round:number,through:s.through,actions:s.inputs}).catch(()=>{})
    }
   }

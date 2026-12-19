@@ -109,3 +109,12 @@ test('six players: separate round robins, tiebreak and crossover semifinals',asy
  await win(call,final)
  assert.equal((await call(0,'poll')).body.champion,a[0])
 })
+test('a stale lobby snapshot cannot start a smaller tournament',async()=>{
+ const cache=memoryCache()
+ const post=(i,action,extra={})=>roomRequest(cache,{protocol,op:'cup',action,token:String(i).repeat(32),name:'QA'+i,deck:[0,1,2,3,4,5,6,7],...extra})
+ const {body:{id}}=await post(1,'create')
+ await post(2,'join',{id})
+ await post(3,'join',{id})
+ assert.equal((await post(1,'start',{id,roster:['QA1','QA2']})).status,409)
+ assert.equal((await post(1,'poll',{id})).body.players.length,3)
+})

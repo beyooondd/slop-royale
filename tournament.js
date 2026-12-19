@@ -29,9 +29,16 @@ export async function tournament(cache,req,randomId,validDeck){
  if(typeof id!=='string'||!/^[a-f0-9]{10}$/.test(id))return fail('Проверьте код турнира',400)
  const key='cup:'+id
  const put=(k,v)=>cache.set(k,v,{ttl:7200})
- const cup=action==='create'?{players:[],rounds:[]}:structuredClone(await cache.get(key))
+ // Before kickoff each entrant owns a separate cache record. A stale roster
+ // read must never overwrite everyone else's joins or an already sealed draw.
+ const cup=action==='create'?{players:[],rounds:[],slots:true}:structuredClone(await cache.get(key))
  if(!cup)return fail('Турнир не найден',404)
  const {players,rounds}=cup
+ const slotKey=n=>key+':seat:'+n
+ if(cup.slots&&!rounds.length&&action!=='create'){
+  const seats=await Promise.all(Array.from({length:8},(_,i)=>cache.get(slotKey(i))))
+  players.push(...seats.filter(p=>p?.token).sort((a,b)=>a.joined-b.joined||a.slot-b.slot))
+ }
  let me=players.findIndex(p=>p.token===token)
  if(me<0&&['create','join'].includes(action)){
   if(rounds.length)return fail('Сетка уже составлена')
@@ -41,17 +48,28 @@ export async function tournament(cache,req,randomId,validDeck){
   if(players.some(p=>p.name.toLowerCase()===name.toLowerCase()))return fail('Этот ник занят')
   if(!validDeck(req.deck))return fail('Соберите колоду из 8 карт')
   me=players.length
-  players.push({token,name,deck:req.deck,secret:randomId(16)})
-  await put(key,cup)
+  const free=Array.from({length:8},(_,i)=>i).filter(i=>!players.some(p=>p.slot===i))
+  const slot=action==='create'?0:free[parseInt(token.slice(0,8),16)%free.length]
+  const entrant={token,name,deck:req.deck,secret:randomId(16),slot,joined:Math.max(now,...players.map(p=>(p.joined||0)+1))}
+  if(cup.slots){
+   if(action==='create')await put(key,cup)
+   if((await cache.get(slotKey(slot)))?.token)return fail('Место занято, повторите вход')
+   await put(slotKey(slot),entrant)
+   players.push(entrant)
+  }else{
+   players.push(entrant)
+   await put(key,cup)
+  }
  }
  if(me<0)return fail('Место не найдено',403)
  if(action==='leave'&&!rounds.length){
-  players.splice(me,1)
-  await put(key,cup)
+  if(cup.slots)await put(slotKey(players[me].slot),{left:true})
+  else{players.splice(me,1);await put(key,cup)}
   return ok({left:true})
  }
  if(action==='start'&&!rounds.length){
   if(me!==0||players.length<2)return fail('Стартует создатель при 2–8 игроках')
+  if(req.roster&&JSON.stringify(req.roster)!==JSON.stringify(players.map(p=>p.name)))return fail('Состав изменился. Проверьте игроков и повторите старт')
   const order=players.map((_,i)=>i)
   for(let i=order.length-1;i>0;i--){
    const j=Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*(i+1))

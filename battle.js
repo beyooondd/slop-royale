@@ -51,14 +51,14 @@ function nearest(a,candidates,filter){
  return found
 }
 export class Battle{
- constructor({left,right,partners,third,values,emit=noop,rush=false,seed=42}){
+ constructor({left,right,partners,third,values,emit=noop,rush=false,double=false,seed=42}){
   this.teams={1:sideState(left),[-1]:sideState(right)}
   this.trio=!!third
   if(third)this.teams[2]=sideState(third)
   if(partners){this.teams[2]=sideState(partners[0]);this.teams[-2]=sideState(partners[1])}
   this.players=Object.values(this.teams)
   this.values=values||((side,i)=>roster[i])
-  this.emit=emit;this.rush=rush;this.random=randomStream(seed)
+  this.emit=emit;this.rush=rush;this.double=double;this.random=randomStream(seed)
   this.buildings=[]
   this.tick=0;this.elapsed=0;this.clock=180;this.overtime=false
   this.stop=null;this.result=null;this.serial=0
@@ -88,7 +88,7 @@ export class Battle{
  }
  tower(side,l){return this.trio?this.buildings.find(b=>b.side===side):this.buildings[(side===1?0:3)+l]}
  hand(side){return this.teams[side].deck.slice(0,4)}
- energyRate(){return max(this.rush?2:1,tempo(this.clock,this.overtime))*.46}
+ energyRate(){return this.double?.92:max(this.rush?2:1,tempo(this.clock,this.overtime))*.46}
  after(seconds,go){this.events.push({at:this.elapsed+max(1,round(seconds*hz)),go})}
  allies(a){return this.all.filter(t=>t.hp&&t.side===a.side&&!t.structure)}
  foes(a){return this.all.filter(t=>t.hp&&t.side!==a.side)}

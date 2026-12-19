@@ -51,7 +51,7 @@ async function request(cache,body){
  if(op==='create'){
   if(!validDeck(deck))return fail(400,'В колоде должно быть восемь разных карт')
   const mode=body.mode??'duel'
-  if(!['teams','draft','duel','trio'].includes(mode))return fail(400,'Нет такого режима')
+  if(!['teams','draft','duel','trio','double'].includes(mode))return fail(400,'Нет такого режима')
   const arena=integer(body.arena,0,3)?body.arena:0
   const pairs=mode==='draft'?draftPairs():undefined
   await put('p1',{token,arena,mode,deck,pairs})
@@ -121,7 +121,7 @@ async function request(cache,body){
   if(op==='pick')return ok(info)
  }
  if(op==='resume'||op==='join')return ok({...info,own:await get(key(seat))})
- if(op==='urgent'&&mode==='duel'&&validStream(through,actions,info.deck)){
+ if(op==='urgent'&&(mode==='duel'||mode==='double')&&validStream(through,actions,info.deck)){
   // Separate short-lived preview so it never races a slower durable write.
   await put(quick(seat),{seat,through,actions},4)
   return ok({ok:true})
@@ -142,13 +142,13 @@ async function request(cache,body){
  }
  const count=Object.keys(peers).length+1
  const reply={peers,count,ready:count===seats.length,delta:true}
- if(mode==='duel'&&early?.seat===-seat&&early.through>streams[-seat]?.through)reply.early=early.actions
+ if((mode==='duel'||mode==='double')&&early?.seat===-seat&&early.through>streams[-seat]?.through)reply.early=early.actions
  // Relay only data-channel descriptions to the authenticated opponent.
  const remote=seats.length===2?streams[-seat]?.signal:null
  if(remote&&remote.id!==body.received)reply.signal=remote
  let signal=prev?.signal
  const proposal=body.signal
- if(mode==='duel'&&typeof proposal?.id==='string'&&/^[a-f0-9]{16}$/.test(proposal.id)&&
+ if((mode==='duel'||mode==='double')&&typeof proposal?.id==='string'&&/^[a-f0-9]{16}$/.test(proposal.id)&&
     typeof proposal.sdp==='string'&&proposal.sdp.length<=6000&&proposal.sdp.startsWith('v=0')&&proposal.sdp.includes('m=application ')&&
     proposal.sdp.split(/\r?\n/).filter(l=>l.startsWith('m=')).every(l=>l.startsWith('m=application '))){
   signal={id:proposal.id,sdp:proposal.sdp}

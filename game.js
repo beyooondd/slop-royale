@@ -161,9 +161,10 @@ const formats={
  series:['Серия до 3 побед','Арены меняются после каждого раунда. Сундук за победу в серии.'],
  quick:['Один бой','Одна арена, одна попытка. Сундук за каждые 3 победы в одиночных боях.'],
  draft:['Драфт','Выбери восемь карт из пар. Остальные достанутся боту. Уровни равны.'],
+ double:['Эликсир ×2','Удвоенное восстановление для обеих сторон с первой секунды и в овертайме. Без бомб.'],
  rush:['Хаос ×2','Двойная энергия со старта. Уворачивайся от бомб. В овертайме энергия ×3.']
 }
-const roomNames={trio:'Каждый за себя',duel:'Дуэль 1 на 1',teams:'Бой 2 на 2',draft:'Драфт 1 на 1'}
+const roomNames={double:'Эликсир ×2',trio:'Каждый за себя',duel:'Дуэль 1 на 1',teams:'Бой 2 на 2',draft:'Драфт 1 на 1'}
 let netMode='duel',seatMe=1,roomDecks=null
 const formatName=()=>duel?roomNames[duel.mode]:formats[format][0]
 const series=()=>duel?duel.mode!=='trio':format==='series'
@@ -331,7 +332,7 @@ const filePlay=location.protocol==='file:'
 function selectNetMode(mode){
  netMode=mode
  for(const button of $('netModes').children)button.setAttribute('aria-pressed',String(button.dataset.net===mode))
- const help={trio:'Три крепости, каждый за себя. Через 3 минуты побеждает крепость с наибольшим запасом здоровья.',duel:'Серия до трёх побед. Уровни и бонусы отключены.',draft:'Каждый выбирает по 4 карты из пар и отдаёт остальные сопернику.',teams:'Первые двое играют вместе против следующих двух. У каждого своя энергия.'}
+ const help={double:'Дуэль до трёх побед. Эликсир ×2 с первой секунды, без бомб.',trio:'Три крепости, каждый за себя. Через 3 минуты побеждает крепость с наибольшим запасом здоровья.',duel:'Серия до трёх побед. Уровни и бонусы отключены.',draft:'Каждый выбирает по 4 карты из пар и отдаёт остальные сопернику.',teams:'Первые двое играют вместе против следующих двух. У каждого своя энергия.'}
  $('roomStatus').textContent=help[mode]+(filePlay?' Локальный файл работает только во вкладках одного браузера.':'')
 }
 for(const button of $('netModes').children)button.onclick=()=>selectNetMode(button.dataset.net)
@@ -679,6 +680,7 @@ function init(){
   third:duel?.mode==='trio'?roomDecks[2]:null,
   partners:duel?.mode==='teams'?[roomDecks[2],roomDecks[-2]]:null,
   values:(s,i)=>!duel&&!draftDeck&&s===1?specs[i]:roster[i],
+  double:(duel?duel.mode:format)==='double',
   rush:!duel&&format==='rush',emit:onBattle})
  if(!duel)game.practice=practiceMode.settings
  if(!duel&&mode===modes.impossible)game.teams[-1].income=1.3
@@ -822,7 +824,7 @@ function refresh(dt){
  if(bigButton.className!==state)bigButton.className=state
  const label=bigButton.querySelector('span'),caption=ready?'':lock?Math.ceil(lock)+'с':amount+'%'
  if(label.textContent!==caption)label.textContent=caption
- const phase=game.overtime?'ОТ ×3':game.energyRate()>.6?'×2':''
+ const phase=game.overtime?(game.double?'ОТ ×2':'ОТ ×3'):game.energyRate()>.6?'×2':''
  if($('timer').dataset.phase!==phase)$('timer').dataset.phase=phase
  const ct=Math.ceil(game.clock),display=Math.floor(ct/60)+':'+String(ct%60).padStart(2,'0')
  if($('timer').textContent!==display)$('timer').textContent=display

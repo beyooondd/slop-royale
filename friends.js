@@ -10,7 +10,7 @@ export function friends({available,host,join,names}){
  <button id="myCode">МОЙ КОД</button>
  <div class="socialLine"><input id="friendId" maxlength="512" placeholder="КОД ИЛИ ССЫЛКА" aria-label="Код друга"><button class="minor" id="addFriend">+ ДОБАВИТЬ</button></div>
  <small id="socialNote" role="status"></small><div id="contacts"></div>
- <footer><select id="friendMode" aria-label="Формат боя"><option value="duel">ДУЭЛЬ 1 НА 1</option><option value="draft">ДРАФТ</option><option value="trio">1 × 1 × 1</option><option value="teams">БОЙ 2 НА 2</option></select></footer></article>`
+ <footer><select id="friendMode" aria-label="Формат боя"><option value="duel">ДУЭЛЬ 1 НА 1</option><option value="double">ЭЛИКСИР ×2</option><option value="draft">ДРАФТ</option><option value="trio">1 × 1 × 1</option><option value="teams">БОЙ 2 НА 2</option></select></footer></article>`
  get('stage').append(panel)
  get('pvp').insertAdjacentHTML('afterend','<button id="friendsBtn" class="minor">+ ДРУЗЬЯ <b></b></button>')
  get('copyRoom').insertAdjacentHTML('afterend','<button hidden class="minor" id="extraFriend">+ ПОЗВАТЬ ДРУГА</button>')

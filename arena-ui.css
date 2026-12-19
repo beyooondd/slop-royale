@@ -357,3 +357,5 @@
 #homeBrand:after{left:auto;right:5%;transform:scaleX(-1)}
 #cup .cupLines{position:absolute;left:47%;width:6%;top:33.1%;height:31.5%;overflow:visible;pointer-events:none}
 #cup .cupLines path{fill:none;stroke-width:1.6}
+#netModes [data-net=double][aria-pressed=false]{background:linear-gradient(#d246ff,#700fc0)}
+.chooser section:has(.modeChoice:nth-child(5)) .modeChoice:last-child{grid-column:span 2;min-height:13cqh}

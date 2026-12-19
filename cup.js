@@ -67,7 +67,8 @@ export function tournamentUI({pictures,deck,back,play}){
   }).catch(err=>{
    if(generation!==epoch)return
    if(action==='enter')stop()
-   if([403,404].includes(err.status)&&id){close();open()}
+   if([403,404].includes(err.status)&&id&&!state){close();open()}
+   if(err.status===403&&state&&!state.rounds.length){const code=id;close();open(code)}
    render()
    banner(err.status?err.message:'Нет связи. Проверьте подключение')
   }).finally(()=>{if(action==='poll')polling=false})
@@ -139,7 +140,7 @@ export function tournamentUI({pictures,deck,back,play}){
    const name=el.querySelector('#cupName').value.trim()
    try{localStorage.cupName=name}catch{}
    request(action,{name,deck:deck(),id:el.querySelector('#cupCode').value.trim().toLowerCase()})
-  }else if(action==='start')request(action)
+  }else if(action==='start')request(action,{roster:state.players})
   else if(action==='enter')request(action,{match:state.current,round:current().round})
  }
  document.querySelector('#cupBtn').onclick=()=>open()

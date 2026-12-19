@@ -137,3 +137,15 @@ test('trio enables targeting both rivals, elimination, rewind and timeout',()=>{
  g.elapsed=180*30-1;g.step()
  assert.equal(g.result.winner,0)
 })
+test('double elixir is shared, constant in overtime and independent of bomb rush',async()=>{
+ const call=lobby()
+ assert.equal((await call(1,'create',{mode:'double'})).body.mode,'double')
+ assert.equal((await call(2,'join')).body.mode,'double')
+ const game=new Battle({left:deck,right:deck,double:true})
+ assert.equal(game.rush,false)
+ assert.equal(game.energyRate(),.92)
+ game.clock=55
+ assert.equal(game.energyRate(),.92)
+ game.overtime=true
+ assert.equal(game.energyRate(),.92)
+})
