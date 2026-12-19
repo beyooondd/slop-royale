@@ -75,7 +75,7 @@ export function tournamentUI({pictures,deck,back,play}){
  }
  function open(code=''){
   active=true;token=randomId(16);el.hidden=false
-  el.innerHTML='<div class="cupGate"><h2>🏆 ТУРНИР</h2><p>2–8 игроков · Случайные пары · До 3 побед в каждой паре</p><input id="cupName" maxlength="12" placeholder="Твой ник" aria-label="Ник"><button class="chunk" data-act="create">Создать турнир</button><div><input id="cupCode" maxlength="10" placeholder="Код турнира" aria-label="Код турнира"><button class="minor" data-act="join">Войти</button></div><small>Колода фиксируется на весь турнир</small><span class="cupNote"></span><button class="minor" data-act="exit">‹ Меню</button></div>'
+  el.innerHTML='<div class="cupGate"><h2>🏆 ТУРНИР</h2><p>2–8 игроков · Случайные пары · До 3 побед в каждой паре</p><input id="cupName" maxlength="12" placeholder="Твой ник" aria-label="Ник"><div class="cupRules" role="group" aria-label="Режим нового турнира"><button class="minor" data-rule="duel" aria-pressed="true">Обычный</button><button class="minor" data-rule="double" aria-pressed="false">⚡ Эликсир ×2</button></div><button class="chunk" data-act="create">Создать турнир</button><div><input id="cupCode" maxlength="10" placeholder="Код турнира" aria-label="Код турнира"><button class="minor" data-act="join">Войти</button></div><small>Колода фиксируется на весь турнир</small><span class="cupNote"></span><button class="minor" data-act="exit">‹ Меню</button></div>'
   try{el.querySelector('#cupName').value=localStorage.cupName||JSON.parse(localStorage['slop.social.1']||'{}').name||''}catch{}
   el.querySelector('#cupCode').value=code.toUpperCase()
  }
@@ -123,12 +123,17 @@ export function tournamentUI({pictures,deck,back,play}){
    const toggle=state.tables?'<button class="minor" data-act="switch">'+(groups?'Плей-офф ›':'‹ Группы')+'</button>':''
    footer=toggle+(state.complete?(champion===me?'Кубок твой!':bronze?.winner===me?'Ты занял 3 место!':'Турнир завершён'):battle?'Ждём соперника · до 2 минут':pending||state.confirming?'Сверяем результат…':current()?'<button class="chunk" data-act="enter">'+(current().bronze?'За бронзу':'В бой')+' · Раунд '+(current().round+1)+'</button>':state.out?'Вы выбыли · Наблюдение':groups?'По двое из группы проходят дальше':'Ждём другие пары')
   }
-  el.innerHTML='<header><button class="minor" data-act="exit">‹ Выйти</button><h2>🏆 '+title+'</h2><small>ДО 3 ПОБЕД</small></header>'+body+'<footer><span class="cupNote"></span>'+footer+'</footer>'
+  el.innerHTML='<header><button class="minor" data-act="exit">‹ Выйти</button><h2>🏆 '+title+'</h2><small>'+(state.mode==='double'?'⚡ ЭЛИКСИР ×2':'ОБЫЧНЫЙ')+'<br>ДО 3 ПОБЕД</small></header>'+body+'<footer><span class="cupNote"></span>'+footer+'</footer>'
   el.querySelectorAll('.cupSeats i').forEach((icon,i)=>{if(players[i])icon.style.backgroundImage=pictures[i]})
   el.querySelector('.cupNote').textContent=notice||(!rounds.length?({4:'Полуфиналы · Финал · За бронзу',6:'2 группы по 3 · Плей-офф'})[players.length]||'':'')
  }
  el.onclick=async e=>{
-  const action=e.target.closest('button')?.dataset.act
+  const button=e.target.closest('button')
+  if(button?.dataset.rule){
+   for(const option of el.querySelectorAll('[data-rule]'))option.setAttribute('aria-pressed',String(option===button))
+   return
+  }
+  const action=button?.dataset.act
   if(action==='switch'){showGroups=!el.querySelector('.cupGroups');render();return}
   if(action==='exit'){
    if(state&&state.rounds.length&&!state.complete&&!state.out&&!confirm('Выйти из турнира и сдаться?'))return
@@ -139,7 +144,7 @@ export function tournamentUI({pictures,deck,back,play}){
   }else if(action==='create'||action==='join'){
    const name=el.querySelector('#cupName').value.trim()
    try{localStorage.cupName=name}catch{}
-   request(action,{name,deck:deck(),id:el.querySelector('#cupCode').value.trim().toLowerCase()})
+   request(action,{name,mode:el.querySelector('[data-rule][aria-pressed=true]').dataset.rule,deck:deck(),id:el.querySelector('#cupCode').value.trim().toLowerCase()})
   }else if(action==='start')request(action,{roster:state.players})
   else if(action==='enter')request(action,{match:state.current,round:current().round})
  }

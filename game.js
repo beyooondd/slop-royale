@@ -653,7 +653,7 @@ function onBattle(type,a,b){
   return
  }
 
- if(type==='overtime'){hint('Овертайм · до первой башни · ×3',3);note(392,.64,.06,784)}
+ if(type==='overtime'){hint('Овертайм · до первой башни · '+(game.double?'×2':'×3'),3);note(392,.64,.06,784)}
  if(type==='death'&&a.structure&&!a.big)hint(a.side===sideMe?'Башня потеряна':'Путь за мост открыт!',1.6)
  if(type==='ult'){
   if(a.i===6){

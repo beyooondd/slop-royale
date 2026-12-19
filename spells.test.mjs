@@ -93,3 +93,18 @@ test('Graveyard summons ten separate melee skeletons, with correct ownership and
  }
  const first=finish();restore();assert.deepEqual(finish(),first)
 })
+test('epic rocket spends eight and impacts only once at tick 36',()=>{
+ const cards=[46,...deck.slice(1)]
+ const g=new Battle({left:cards,right:cards}),b=g.tower(-1,0)
+ g.practice={freeze:true}
+ assert.equal(rank[46],2)
+ assert(!g.play(1,46,b.x,b.z))
+ g.teams[1].mana=8
+ const big=g.spawn(-1,30,b),air=g.spawn(-1,21,b),outside=g.spawn(-1,30,{x:2,z:0})
+ assert(g.play(1,46,b.x,b.z))
+ assert.equal(g.teams[1].mana,0)
+ tick(g,35);assert.equal(big.hp,big.maxhp)
+ tick(g,1);assert.equal(big.hp,big.maxhp-1800)
+ assert.equal(air.hp,0);assert.equal(outside.hp,outside.maxhp)
+ tick(g,10);assert.equal(b.hp,b.maxhp-540)
+})

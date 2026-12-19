@@ -247,7 +247,8 @@ export class Battle{
    }
    roll(0,[]);return
   }
-  const delay=i===34?.55:i===16?.8:i===29?1.6:.1
+  if(i===46){const base=this.tower(side,2);a.startX=base.x;a.startZ=base.z}
+  const delay=i===46?1.2:i===34?.55:i===16?.8:i===29?1.6:.1
   const life=({35:3.1,17:3.35,27:1.55,28:5})[i]||delay+.3
   this.emit('spell',a,{life,delay})
   const pulses=({17:4,27:15,28:25})[i]||1

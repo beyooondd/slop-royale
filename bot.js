@@ -25,7 +25,7 @@ export const decks=[
  {name:'Бездна',ids:[30,3,11,43,25,27,6,19]}
 ]
 export function draftPairs(rand=Math.random){
- const pool=[[11,13,2,7,20,30],[3,24,5,1,9,42,37,41],[12,22,29],[15,16,27,17,34,35,36,44,45],[18,25,26],[8,6,10,38,40],[4,21,39],[14,19,23,28,33,43]]
+ const pool=[[11,13,2,7,20,30],[3,24,5,1,9,42,37,41],[12,22,29],[15,16,27,17,34,35,36,44,45,46],[18,25,26],[8,6,10,38,40],[4,21,39],[14,19,23,28,33,43]]
  return pool.map(group=>{
   const a=group.splice(Math.floor(rand()*group.length),1)[0]
   return [a,group[Math.floor(rand()*group.length)]]
@@ -99,7 +99,7 @@ export function decide(game,side,mode,rand){
    }
    for(const b of foes){
     if(b.structure&&!b.awake)continue
-    const prediction=mode.skill&&b.walk?(i===16?.62:i===17?.42:.1):0
+    const prediction=mode.skill&&b.walk?(i===46?1.1:i===16?.62:i===17?.42:.1):0
     const x=b.x+prediction*Math.sin(b.angle)*b.speed||b.x
     const z=b.z+prediction*Math.cos(b.angle)*b.speed||b.z
     let value=0

@@ -123,10 +123,43 @@ export function mix(ac,settings){
   voice(622.25,583,.022,.008,1.94)
   voice(620,580,.012,.024,1.78,'sine',.22,.55)
  }
+ function rocketCue(now,impact,pan){
+  dip(impact?.72:1.2)
+  const duration=impact?1.12:1.2
+  const out=ac.createStereoPanner()
+  out.pan.setValueAtTime(impact?pan:-pan,now)
+  out.pan.linearRampToValueAtTime(pan,now+duration)
+  out.connect(fx)
+  function envelope(source,peak){
+   const gain=ac.createGain()
+   gain.gain.setValueAtTime(0,now)
+   gain.gain.linearRampToValueAtTime(peak,now+(impact?.008:1.03))
+   gain.gain.exponentialRampToValueAtTime(.0001,now+duration)
+   source.connect(gain).connect(out)
+  }
+  const hiss=ac.createBufferSource(),filter=ac.createBiquadFilter()
+  hiss.buffer=noise;hiss.loop=true
+  filter.type=impact?'lowpass':'bandpass'
+  filter.frequency.setValueAtTime(impact?5800:220,now)
+  filter.frequency.exponentialRampToValueAtTime(impact?95:2300,now+duration)
+  hiss.connect(filter);envelope(filter,impact?.69:.48)
+  hiss.start(now);hiss.stop(now+duration)
+  for(const [from,to,vol] of impact?[[162,28,.48],[76,32,.32]]:[[1560,310,.105],[75,192,.16]]){
+   const osc=ac.createOscillator()
+   osc.frequency.setValueAtTime(from,now)
+   osc.frequency.exponentialRampToValueAtTime(to,now+(impact?.35:duration))
+   envelope(osc,vol);osc.start(now);osc.stop(now+duration)
+  }
+ }
  const times=new Map()
  function event(type,a,b,side){
   const now=ac.currentTime
   if(settings.muted||!settings.effects||document.hidden)return
+  if(a?.i===46&&(type==='spell'||type==='pulse')){
+   const cue='rocket-'+type
+   if((times.get(cue)??-1)<=now){times.set(cue,now+.09);rocketCue(now,type==='pulse',Math.max(-.75,Math.min(.75,a.x*side/11)))}
+   return
+  }
   if(a?.i===44&&(type==='spell'||type==='burst')){
    const cue='eclipse-'+type
    if((times.get(cue)??-1)<=now){times.set(cue,now+.12);eclipse(now,type==='burst')}

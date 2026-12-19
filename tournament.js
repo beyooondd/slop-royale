@@ -31,7 +31,7 @@ export async function tournament(cache,req,randomId,validDeck){
  const put=(k,v)=>cache.set(k,v,{ttl:7200})
  // Before kickoff each entrant owns a separate cache record. A stale roster
  // read must never overwrite everyone else's joins or an already sealed draw.
- const cup=action==='create'?{players:[],rounds:[],slots:true}:structuredClone(await cache.get(key))
+ const cup=action==='create'?{players:[],rounds:[],slots:true,mode:req.mode==='double'?'double':'duel'}:structuredClone(await cache.get(key))
  if(!cup)return fail('Турнир не найден',404)
  const {players,rounds}=cup
  const slotKey=n=>key+':seat:'+n
@@ -89,7 +89,7 @@ export async function tournament(cache,req,randomId,validDeck){
   if(order.length===4)rounds[1].push({id:randomId(5),pair:[null,null],bronze:true})
   await put(key,cup)
  }
- const view={id,players:players.map(p=>p.name),me,rounds,champion:null}
+ const view={id,mode:cup.mode||'duel',players:players.map(p=>p.name),me,rounds,champion:null}
  if(!rounds.length)return ok(view)
  const presence=i=>key+':seen:'+i
  if(action==='leave')await put(presence(me),-1)
@@ -148,7 +148,7 @@ export async function tournament(cache,req,randomId,validDeck){
    view.current=m.id
    if(action==='enter'&&req.match===m.id&&req.round===m.round){
     await Promise.all(pair.map((idx,j)=>put(m.id+':p'+(j?-1:1),{
-     token:players[idx].secret,deck:players[idx].deck,arena:stage%4,mode:'duel',cup:true
+     token:players[idx].secret,deck:players[idx].deck,arena:stage%4,mode:view.mode,cup:true
     })))
     view.resume={id:m.id,token:players[me].secret,round:m.round,cup:true,
      points:seat?[...m.score].reverse():m.score}

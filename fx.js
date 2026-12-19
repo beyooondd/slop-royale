@@ -1,3 +1,4 @@
+import {rocket} from './rocket.js'
 import * as T from 'three'
 import {outageRadius} from './tactics.js'
 import {C,V,TAU,PI,sin,cos,clamp,glow,canvas,paving} from './mesh.js'
@@ -15,6 +16,7 @@ export function battleEffects(scene,camera,note){
  }
  function discard(o){
   o.removeFromParent()
+  if(o.isGroup)return // Shared batched rocket geometry and materials
   if(!o.isSprite)o.geometry.dispose()
   o.material.dispose()
   if(o.isInstancedMesh)o.dispose()
@@ -174,6 +176,36 @@ export function battleEffects(scene,camera,note){
    arc.scale.setScalar((a.count?.55:.9)*(.72+.62*t));arc.material.opacity=1-t
   })
  }
+ function launch(a,delay){
+  const body=rocket(),up=V(0,1,0),dir=V()
+  const dx=a.x-a.startX,dz=a.z-a.startZ
+  const path=(p,t)=>p.set(a.startX+t*dx,1.9-1.6*t+10*t*(1-t),a.startZ+t*dz)
+  const fire=glow(scene,0xff7900,0,0,0,2,.95)
+  const smoke=new T.InstancedMesh(new T.SphereGeometry(1,8,6),mat(0xffdbac,.55),20)
+  const part=new T.Object3D()
+  smoke.frustumCulled=false
+  add(smoke,delay+.28,t=>{
+   for(let j=0;j<20;j++){
+    const u=t*(delay+.28)/delay-j*.014
+    path(part.position,clamp(u))
+    part.scale.setScalar(u>0&&u<1?.09+.014*j:0)
+    part.updateMatrix();smoke.setMatrixAt(j,part.matrix)
+   }
+   smoke.material.opacity=.56*clamp((1-t)*4)
+   smoke.instanceMatrix.needsUpdate=true
+  })
+  add(fire,delay,()=>{})
+  const shake=!matchMedia('(prefers-reduced-motion: reduce)').matches
+  add(body,delay,t=>{
+   path(body.position,t)
+   dir.set(dx,8.4-20*t,dz).normalize()
+   body.quaternion.setFromUnitVectors(up,dir)
+   body.scale.setScalar(.78+.18*sin(PI*t))
+   fire.position.copy(body.position).addScaledVector(dir,-body.scale.x)
+   fire.scale.setScalar(1.9+.38*sin(93*t))
+   if(shake)rumble=Math.max(rumble,.035+.06*t*t)
+  })
+ }
  function meteor(p,delay=.44,size=.24){
   const rock=new T.Mesh(new T.IcosahedronGeometry(size,0),mat(0xff6734))
   const trail=glow(scene,0xff990a,0,0,0,size*7,1.69)
@@ -274,6 +306,7 @@ export function battleEffects(scene,camera,note){
   const ring=new T.Mesh(new T.RingGeometry(.97,1,60),mat(a.tone))
   ring.rotation.x=-PI/2;ring.position.set(a.x,.22,a.z);ring.scale.setScalar(a.radius)
   add(ring,life,t=>ring.material.opacity=clamp((1-t)*4))
+  if(a.i===46)launch(a,delay)
   if(a.i===16)meteor(a,delay,.48)
   if(a.i===29){
    const box=new T.Mesh(new T.BoxGeometry(.75,.75,.75),mat(0xff9326))
@@ -392,7 +425,7 @@ export function battleEffects(scene,camera,note){
     halo(a.x,height(a),a.z,b.skill?b.a.tone:0xffedb1,b.skill?1.44:.74,.2)
     if(b.lost>185||a.structure&&b.lost>100)label(a,'−'+Math.round(b.lost),b.skill?'critical':'')
     break
-   case 'spell':zone(a,b);if(a.i!==44)note(a.i===15?965:251,.32,.061,76,'triangle');break
+   case 'spell':zone(a,b);if(a.i!==44&&a.i!==46)note(a.i===15?965:251,.32,.061,76,'triangle');break
    case 'pulse':
     blast(a.x,a.z,a.tone,a.radius)
     if(a.i===34){
@@ -414,6 +447,13 @@ export function battleEffects(scene,camera,note){
     }
     if(a.i===35)for(let k=0;k<5;k++)note(1400+k*280,.55,.045,840,'sine',k*.045)
     if(a.i===15)for(let k=0;k<3;k++)arc({x:a.x+.41*k,z:a.z-1.8,flying:true},a,0xcefbff)
+    if(a.i===46){
+     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)rumble=Math.max(rumble,.29)
+     halo(a.x,.75,a.z,0xffef99,5.6,.64)
+     sparks(a,0xffc635,3.3,.83,40)
+     sparks(a,0x542947,2.4,.74,16,true)
+     blast(a.x,a.z,0xffda73,a.radius*1.32)
+    }
     if(a.i===16){rumble=.13;note(82,.36,.1,32,'triangle')}
     break
    case 'vortex':vortex(a,b);break

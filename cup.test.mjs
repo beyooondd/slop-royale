@@ -118,3 +118,18 @@ test('a stale lobby snapshot cannot start a smaller tournament',async()=>{
  assert.equal((await post(1,'start',{id,roster:['QA1','QA2']})).status,409)
  assert.equal((await post(1,'poll',{id})).body.players.length,3)
 })
+test('only the creator selects elixir speed and both duel seats inherit it',async()=>{
+ for(const mode of ['duel','double']){
+  const cache=memoryCache()
+  const call=(i,action,extra={})=>roomRequest(cache,{protocol,op:'cup',action,token:String(i).repeat(32),name:'QA'+i,deck:[46,1,2,3,4,5,6,7],...extra})
+  const {body:{id}}=await call(1,'create',{mode})
+  assert.equal((await call(2,'join',{id,mode:mode==='duel'?'double':'duel'})).body.mode,mode)
+  const {current:match}= (await call(1,'start',{id})).body
+  for(const seat of [1,2]){
+   const {resume}=(await call(seat,'enter',{id,match,round:0})).body
+   const info=(await roomRequest(cache,{protocol,op:'resume',...resume})).body
+   assert.equal(info.mode,mode)
+   assert.equal(info.deck[0],46)
+  }
+ }
+})
