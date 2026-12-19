@@ -186,7 +186,7 @@
 }
 @media(prefers-reduced-motion:reduce){.announce #rushCall{animation-name:rushFade}@keyframes rushFade{80%{opacity:1}100%{opacity:0}}}
 
-/* Amir — flowing black opal */
+/* Absolute — flowing black opal */
 @property --oil{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes oilFlow{to{--oil:360deg}}
 [data-rank="4"]{--cut:url(#oilCut);--glint:#a566ff;--foil:conic-gradient(from var(--oil,0deg),#080414,#10091d 8%,#a355ff 12%,#120921 19%,#020107 27%,#204c66 31%,#62fdec 32%,#0b0420 36%,#05000b 49%,#8140f2 54%,#ed96ff 56%,#150530 60%,#03010b 72%,#151426 78%,#556ae3 82%,#10042e 87%,#080414)}
@@ -240,8 +240,8 @@
 :is(.prizeFace,#tabs button)[data-rank="3"]:after{inset:7%}
 @keyframes oilPulse{50%{scale:1.045 1.02}}
 @media(prefers-reduced-motion:no-preference){
- [data-rank="4"]:is(.portrait,.card,.draftCard,#upcoming,.prizeFace,#tabs button,.rack span){animation:oilFlow 3s linear infinite}
- [data-rank="4"]:is(.portrait,.card,.draftCard):before{animation:oilPulse 2.4s ease-in-out infinite}
+ [data-rank="4"]:is(.portrait,.card,.draftCard,#upcoming,.prizeFace,#tabs button,.rack span){animation:oilFlow 7.5s linear infinite}
+ [data-rank="4"]:is(.portrait,.card,.draftCard):before{animation:oilPulse 6s ease-in-out infinite}
  [data-rank="3"]:is(.portrait,.card,.draftCard,#upcoming,.prizeFace,#tabs button,.rack span){animation:foilTurn 4s linear infinite}
 }
 #book #tiers,#book #category{min-width:0;height:5.43cqh;padding:.5cqh .62cqw;font-size:min(1.46cqw,2.38cqh);white-space:nowrap}
