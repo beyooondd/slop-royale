@@ -51,16 +51,17 @@ export const roster=[
  {name:'Кладбище',job:'Заклинание',skill:'Восстание мёртвых',info:'За 6 секунд из земли выходят 10 скелетов. Они атакуют наземных врагов и здания. Урон указан за удар одного скелета.',radius:2.35,dmg:68,cost:5,tone:0x42ff97},
  {name:'Ракета',job:'Заклинание',skill:'Огненный след',info:'Через 1,2 с ракета взрывается в радиусе 2,2 м. Поражает наземных и воздушных врагов. Башни получают 30% урона.',radius:2.2,dmg:1800,cost:8,tone:0xff7624},
  {name:'Мансур',job:'Бариста',skill:'Двойной эспрессо',info:'Кофе замедляет движение и атаки бойца на 12% за попадание, до 60%. Эффект спадает через 3 с без попаданий. Ульта даёт двойную скорость на 4 с.',hp:1250,dmg:145,range:3.55,rate:1.04,speed:1.16,cost:5,tone:0xd77932},
- {name:'Падший ангел',job:'Небесный целитель',skill:'За гранью',info:'Каждая атака лечит всех союзных бойцов на 95 HP, включая ангела. Ульта на 4 с скрывает его от врагов и защищает от любого урона. Ангел продолжает атаковать и лечить.',hp:1780,dmg:198,range:3.15,rate:1.26,speed:1.09,cost:6,flying:true,tone:0xffdc62}
+ {name:'Падший ангел',job:'Небесный целитель',skill:'За гранью',info:'Каждая атака лечит всех союзных бойцов на 95 HP, включая ангела. Ульта на 4 с скрывает его от врагов и защищает от любого урона. Ангел продолжает атаковать и лечить.',hp:1780,dmg:198,range:3.15,rate:1.26,speed:1.09,cost:6,flying:true,tone:0xffdc62},
+ {name:'Гоярдик',job:'Техномант',skill:'Смена сторон',info:'Открывает MacBook на 4 с. Вражеские бойцы атакуют ближайшего доступного союзника своей команды. Без цели они ждут. Башни и постройки не участвуют.',hp:1450,dmg:155,range:3.34,rate:1.08,speed:1.14,cost:5,tone:0x39ff96}
 ]
 
 // Only heroes can build an ultimate. Squads, siege payloads and totems
 // have an innate action instead. Ground melee cannot hit airborne opponents.
-export const canCast=i=>i<15||i===18||i===20||i===24||i===30||i===42||i===37||i===38||i===47||i===48
+export const canCast=i=>i<15||i===18||i===20||i===24||i===30||i===42||i===37||i===38||i===47||i===48||i===49
 export const outageRadius=3.6
 export const inOutage=(a,t)=>t.hp>0&&!t.veil&&a.side!==t.side&&!t.structure&&!t.stationary&&
  (t.x-a.x)**2+(t.z-a.z)**2<=outageRadius**2
-export const canHitAir=i=>[1,3,4,5,9,10,18,21,23,24,25,37,38,41,42,43,47,48].includes(i)
+export const canHitAir=i=>[1,3,4,5,9,10,18,21,23,24,25,37,38,41,42,43,47,48,49].includes(i)
 export const targetLabel=i=>{
  const c=roster[i]
  if(c.radius)return i===28?'Союзники':'По области'

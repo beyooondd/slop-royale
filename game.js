@@ -1,3 +1,4 @@
+import {takeoverDisplay} from './takeover.js'
 import {tournamentUI} from './cup.js'
 import {friends} from './friends.js'
 import {mix} from './sound.js'
@@ -798,7 +799,9 @@ window.addEventListener('pointermove',e=>{
 window.addEventListener('pointerup',()=>spin=null)
 window.addEventListener('pointercancel',()=>spin=null)
 document.addEventListener('visibilitychange',()=>{if(!duel&&document.hidden&&playing&&modal.hidden&&!practiceMode.open)$('pause').click()})
+const drawTakeover=takeoverDisplay(hud)
 function refresh(dt){
+ drawTakeover(game,done)
  const placing=input.selected>=0
  $('menuBack').hidden=$('difficulty').hidden=$('map').hidden=$('logo').hidden=playing||done||placing
  $('noReward').hidden=!training

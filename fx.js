@@ -380,6 +380,12 @@ export function battleEffects(scene,camera,note){
   }
  }
  function ultimate(a){
+  if(a.i===49){
+   blast(a.x,a.z,0x24ff98,2.1)
+   for(const [j,hz] of [392,784,523,1046,1568].entries())note(hz,.14,.037,hz*.92,'square',j*.085)
+   note(115,.78,.128,38,'triangle')
+   return
+  }
   if(a.i===38){
    note(170,.9,.16,39,'triangle')
    for(const s of [-1,1]){

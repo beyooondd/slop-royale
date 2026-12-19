@@ -319,6 +319,7 @@ export function squadView(scene,models,camera,fire){
     const deploy=a.deploy>0?a.deploy/a.delay:0
     v.tag.classList.toggle('protected',shield)
     v.tag.classList.toggle('sad',a.sad>0)
+    v.tag.classList.toggle('rewired',game.confused(a))
     v.tag.classList.toggle('dazed',a.stun>0)
     v.tag.classList.toggle('frost',a.slow>0)
     if(a.veil)text+=' · '+Math.ceil(a.veil/30)+'с'

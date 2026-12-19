@@ -1,6 +1,7 @@
 import {inOutage,roster,rotate,tempo,resolveDamage,verdict,canCast,canHitAir} from './tactics.js'
 import {bases,direction,placement,formation,lanes,middle,laneOf,dist2,distance,clamp,contain,steer,separate} from './board.js'
 export const hz=30,dt=1/hz
+export const takeoverTicks=4*hz
 export const whineRadius=3.3
 export const spillRadius=1.5,spillTicks=2*hz,cycleTicks=7*hz
 export const cycleSpeed=tick=>tick<=3*hz?1.5:tick<=5*hz?.5:1
@@ -9,7 +10,7 @@ const {min,max,abs,round}=Math
 const noop=()=>{}
 const cardStats=()=>({dealt:0,buildings:0,healing:0,kills:0,plays:0,casts:0})
 const sideState=deck=>({
- deck:deck.slice(),mana:6,lock:0,stats:roster.map(cardStats),spent:0,wasted:0
+ deck:deck.slice(),mana:6,lock:0,confusedUntil:0,stats:roster.map(cardStats),spent:0,wasted:0
 })
 export const bodySize=i=>i===30?.5:[19,21,23,43,45].includes(i)?.213:[2,13,20,22].includes(i)?.385:roster[i]?.stationary?.53:.306
 export const scaleOf=i=>i===30?1.13:[19,21,23,43,45].includes(i)?.52:[0,1,3,6,38,42].includes(i)?.94:[2,4,5,13,18,22,25,26,39,40,41].includes(i)?.85:.762
@@ -292,6 +293,16 @@ export class Battle{
   a.q=0;a.cast=1;a.swing=0;a.epoch++
   this.emit('ult',a)
   const {x,z,i,side}=a
+  if(i===49){
+   // Share the timer between teammates. New troops read it on deployment.
+   for(const base of this.buildings)if(base.big&&base.side!==side)
+    this.teams[base.side].confusedUntil=this.elapsed+takeoverTicks
+   for(const unit of this.all)if(unit.side!==side&&this.confused(unit)){
+    unit.target=null;unit.epoch++;unit.cd=0;unit.swing=0
+    unit.leap=null;unit.jump=0
+   }
+   return
+  }
   if(i===47){a.overdrive=4;a.cd=0;return}
   if(i===48){a.veil=4*hz;a.cd=0;return}
   if(i===6){
@@ -389,10 +400,15 @@ export class Battle{
  }
 
  reach(a,b){return a.range+(a.structure||a.stationary?0:b.big?.56:b.structure?.41:b.stationary?.19:0)}
+ confused(a){
+  return !a.structure&&!a.stationary&&!a.veil&&this.teams[a.side].confusedUntil>this.elapsed
+ }
  target(a){
   if(a.structure&&!a.awake)return
   const fixed=a.structure||a.stationary
   const canSee=canHitAir(a.i)||a.structure
+  if(this.confused(a))return nearest(a,this.all,t=>
+   t!==a&&t.side===a.side&&!t.structure&&!t.stationary&&!t.veil&&(!t.flying||canSee))
   const visible=t=>!t.veil&&t.side!==a.side&&(!t.flying||canSee)&&(!a.siege||t.structure||t.stationary)
   if(!fixed&&!a.siege){
    const goose=nearest(a,this.all,t=>visible(t)&&t.taunt>0&&!t.deploy&&dist2(a,t)<2.65**2)
@@ -434,6 +450,20 @@ export class Battle{
   for(let n=1;n<10;n++)this.after(.15*n,pulse)
  }
  attack(a,b){
+  if(this.confused(a)){
+   // Redirect basic hits only. Area skills and death triggers retain their owner.
+   const epoch=a.epoch,ranged=a.range>=2
+   a.cd=a.rate;a.running=0;a.swing=1
+   this.after(ranged?.135:.19,()=>{
+    if(!a.hp||a.epoch!==epoch||!this.confused(a)||!b.hp||b.veil)return
+    if(!ranged&&dist2(a,b)>(this.reach(a,b)+.57)**2)return
+    const travel=ranged?min(.37,.086+distance(a,b)*.049):0
+    this.emit('attack',a,{target:b,travel})
+    const hit=()=>{if(this.confused(a)&&a.epoch===epoch)this.damage(a,b,a.dmg)}
+    if(travel)this.after(travel,hit);else hit()
+   })
+   return
+  }
   if(a.i===43){
    a.leap={x:a.x,z:a.z,tx:b.x,tz:b.z,tick:this.elapsed}
    a.jump=.37;a.swing=1;a.running=0
@@ -555,7 +585,7 @@ export class Battle{
   const pace=(1-.12*(a.coffee||0))*(a.slow?.5:1)*(a.overdrive?2:a.dance?1+a.boost:a.haste?1.33:1)
   const speed=pace*(a.i===40?cycleSpeed(a.cycle):1)
   a.cd-=dt*speed
-  if(a.i===10&&(a.healIn-=dt)<=0){
+  if(a.i===10&&!this.confused(a)&&(a.healIn-=dt)<=0){
    a.healIn=3
    const ally=this.allies(a).filter(t=>!t.stationary&&t.hp<t.maxhp&&dist2(a,t)<=9)
     .sort((b,c)=>b.hp/b.maxhp-c.hp/c.maxhp)[0]

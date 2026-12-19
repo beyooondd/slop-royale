@@ -370,3 +370,17 @@
 #book #shelf .portrait[data-hero="48"] b{font-size:min(.94cqw,1.56cqh)}
 #book #picks .portrait[data-hero="48"] b,#deck .card[data-hero="48"]>span{font-size:min(.68cqw,1.16cqh)}
 #heroSheet:has(.heroName) .heroName{flex-wrap:wrap}
+#takeover{position:absolute;inset:0;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at center,#00111939 12%,#011a2085 59%,#00090ef5 100%);box-shadow:inset 0 0 6cqh #00ff982e}
+#takeover>div{position:absolute;inset:0 auto 0 0;width:17%;mask-image:linear-gradient(to right,#000 22%,transparent)}
+#takeover>div+div{left:auto;right:0;transform:scaleX(-1)}
+#takeover i{position:absolute;top:-120%;left:calc(var(--column)*12.5%);font:700 2.26cqh/1.1 monospace;color:#4affa6;text-shadow:0 0 1cqh #00fb8d;white-space:pre;animation:codefall 2s linear infinite;mask-image:linear-gradient(transparent 8%,#000 98%)}
+#takeover.paused i{animation-play-state:paused}
+@keyframes codefall{to{transform:translateY(175%)}}
+#takeover section{position:absolute;top:17%;left:50%;width:30cqh;height:16cqh;transform:translateX(-50%);background:repeating-linear-gradient(0deg,#001412 0 .45cqh,#052720 .45cqh .65cqh);border:.88cqh solid #111624;box-shadow:0 0 0 .25cqh #bcc8dd,0 0 4cqh #00ffa983;border-radius:1.13cqh;font:2.29cqh R;color:#7affbe;text-align:center;text-shadow:0 0 1.4cqh #00ff88;animation:openScreen .42s ease-out}
+#takeover section:after{content:'';position:absolute;left:-15%;width:130%;height:1.42cqh;bottom:-1.9cqh;border-radius:0 0 1.4cqh 1.4cqh;background:linear-gradient(#fff,#8a9db7 65%,#35445c)}
+#takeover b{display:block;font:700 6cqh/1.3 monospace}
+#takeover em{display:block;margin:1.45cqh auto 0;height:.55cqh;width:80%;background:#65ffc1;transform-origin:left;box-shadow:0 0 1cqh #31ffa7}
+@keyframes openScreen{from{transform:translate(-50%,25%) perspective(55cqh) rotateX(-88deg);transform-origin:bottom}}
+.tag.rewired{outline:.29cqh solid #35ff96;box-shadow:0 0 1.4cqh #15fb78}
+.tag.rewired:before{content:'><';position:absolute;right:105%;top:-.65cqh;color:#6bffb5;background:#01281f;padding:0 .4cqh;border-radius:.4cqh;font:700 1.85cqh monospace}
+@media(prefers-reduced-motion:reduce){#takeover i{top:-30%;animation:none}#takeover section{animation:none}}

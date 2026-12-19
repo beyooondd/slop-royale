@@ -1,6 +1,7 @@
 import {whiner} from './whiner.js'
 import {streetPair} from './street-pair.js'
 import {barista,fallen} from './celestials.js'
+import {goyardik} from './goyardik.js'
 import {rocketModel} from "./rocket.js"
 import {relic,trunk,eclipse,skeleton} from './relics.js'
 import {messenger} from './messenger.js'
@@ -422,6 +423,7 @@ export function hero(i){
  if(i===36)return trunk()
  if(i===47)return barista()
  if(i===48)return fallen()
+ if(i===49)return goyardik()
  if(i===46)return rocketModel()
  if(i===44)return eclipse()
  if(i===45)return skeleton()
