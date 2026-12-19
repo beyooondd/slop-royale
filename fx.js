@@ -439,6 +439,7 @@ export function battleEffects(scene,camera,note){
    case 'burst':
     if(a.i===44&&!matchMedia('(prefers-reduced-motion: reduce)').matches)rumble=Math.max(rumble,.245)
     blast(a.x,a.z,b.tone,b.r);break
+   case 'bond':arc(a,b,0xff78be,.6,false);halo(b.x,.96,b.z,0xff86bf,2.4,.78);break
    case 'shield':halo(a.x,.96,a.z,0xffca41,2,.65);break
    case 'hit':
     halo(a.x,height(a),a.z,b.skill?b.a.tone:0xffedb1,b.skill?1.44:.74,.2)

@@ -121,8 +121,8 @@ function hair(p,i){
  }
  let bangs=[[-.485,.064,.276],[-.311,-.045,.378],[-.208,.028,.436],[-.098,-.091,.461],[-.045,.036,.461],[.093,-.126,.467],[.207,.017,.456],[.324,-.076,.371],[.443,.019,.255]]
  bangs.forEach(([x,y,z],k)=>{
- const root=i===2?-.032:.105,side=x<root?-1:1,mid=x*.74+side*.048
- let f=i===2?.114:0
+ const root=i===50?.226:i===2?-.032:.105,side=x<root?-1:1,mid=x*.74+side*.048
+ let f=i===2?.114:i===50?.107:0
  lock(p,k%3?base:hi,[[root,.59,.049],[root*.54+x*.52,.466,.333-abs(x)*.22],[mid,.231+f*.42,.495-abs(mid)**2*.69],[x,y+f,z]],.114+.019*sin(k*7),[x,0,1])
  lock(p,k%2?base:hi,[[root,.588,.088],[root*.42+x*.59,.462,.346-abs(x)*.23],[mid+.026,.274,.511-abs(mid)**2*.67],[x+.065,y+.062+f,z-.008]],.047,[x,0,1])
  })
@@ -133,6 +133,12 @@ function hair(p,i){
  lock(p,base,[[.257*s,.289,-.09],[.344*s,.532,-.109],[.508*s,.831,-.102]],.169,[0,0,1])
  lock(p,0xe9859b,[[.304*s,.419,-.013],[.365*s,.562,-.035],[.488*s,.777,-.08]],.09,[0,0,1])
  }else lock(p,gold,[[.304*s,.16,.406],[.417*s,.321,.32],[.509*s,.62,.19]],.093,[s,0,1],metal)
+ }
+ if(i===50){
+  const pin=group(p,-.321,.203,.433)
+  pin.rotation.y=-.66
+  for(const angle of [-.54,1.03])box(pin,0xff77bc,0,0,0,.067,.265,.051,lit,.017).rotation.z=angle
+  ball(pin,0xffdeef,0,0,.019,.032,.032,.018,lit);batch(pin,false)
  }
  if(i===3||i===1)for(let k=0;k<3;k++){
  const x=.442-.063*k,y=.162+k*.134,z=.167+k*.061
@@ -429,7 +435,7 @@ export function hero(i){
  if(i===45)return skeleton()
  if(i===34||i===35)return relic(i===35)
  if(i===33)return slop()
- if(i===38||i===42)return textureHero(buildHero(i))
+ if(i===38||i===42||i===50)return textureHero(buildHero(i))
  if(i===37)return messenger()
  if(i===39||i===40)return streetPair(i)
  if(i===41)return whiner()
@@ -444,9 +450,10 @@ function buildHero(i){
  if(i===2)return sentinel()
  const p=group(),b=group(p,0,3.126),head=portrait(i),h=roster[i],arms=[],legs=[],tails=[]
  head.position.set(0,2.202,.091);head.scale.setScalar(1.09);b.add(head)
- outfit(b,i,h)
+ const uniform=i===50?0:i
+ outfit(b,uniform,h)
  for(let s of [-1,1]){
- limb(b,i,s,h,arms,legs)
+ limb(b,uniform,s,h,arms,legs)
  if(i&&i!==6&&i!==38&&i!==42){
  let t=group(b,s*.169,2.468,-.191);tails.push(t)
  for(let j=0;j<15;j++){

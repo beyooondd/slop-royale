@@ -318,6 +318,15 @@ export class Battle{
    for(const t of this.foes(a))if(dist2(t,p)<=r*r){this.damage(a,t,dmg,true);extra(t)}
   }
   switch(i){
+   case 50:{
+    area(a,2.6,360)
+    for(const ally of team)if(ally===a||ally.i===0){
+     grantShield(ally,300)
+     if(ally!==a)this.emit('bond',a,ally)
+     this.emit('shield',ally)
+    }
+    break
+   }
    case 30:{
     const victims=enemies.filter(t=>!t.structure&&!t.stationary&&!t.flying&&dist2(a,t)<=3.6**2)
     for(const t of victims){
