@@ -89,6 +89,7 @@ export async function connectDuel(code,arena,deck,resume=null,mode='duel'){
  const seats=seatsFor(mode),others=seats.filter(n=>n!==seat)
  if(seats.length>2)clearGuest()
  function save(round,points){
+  if(resume?.cup)return
   const data={id,token,seat,side,mode,round,points}
   mark(data)
   if(seat===-1&&seats.length===2)rememberGuest(data)

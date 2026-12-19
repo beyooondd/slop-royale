@@ -1,3 +1,4 @@
+import {tournamentUI} from './cup.js'
 import {friends} from './friends.js'
 import {mix} from './sound.js'
 import covers from './art/covers.js'
@@ -173,8 +174,9 @@ function resetSeries(){
  points=[0,0];roundNo=0;loot=null;openedAt=-1;training=false
 }
 function hint(msg='',duration=2){$('hint').textContent=msg;hintEnd=tm+duration}
-let social
+let social,cup
 function menu(message='',keepInvite=false){
+ if(cup?.fighting)return cup.returnToBoard(message)
  social?.close()
  if(draftDeck)forgetDraft()
  const canResume=!!savedDraft()
@@ -415,7 +417,7 @@ function prepareDuel(){
   waiting=false;home=false;$('home').hidden=true
   $('stage').classList.toggle('guest',sideMe<0);$('stage').classList.add('online')
   mapIndex=(firstMap+roundNo)%titles.length
-  resize();init();playing=true;refresh(0)
+  resize();init();playing=true;refresh(0);cup?.ready()
   hint(game.trio?'Вы — '+banners[seatMe]+' · Ставьте карты в свой круг':'Раунд '+(roundNo+1)+'  •  '+titles[mapIndex],game.trio?4:2)
  },msg=>menu(msg),points,roomProgress,()=>game.checkpoint())
 }
@@ -464,6 +466,7 @@ function finishRound(dif,description,welcome=false){
  duel?.finish()
  const win=dif>0
  if(!welcome&&dif)points[win?0:1]++
+ if(cup?.fighting)return cup.finish(Math.sign(dif)*sideMe,win)
  const final=welcome||!series()||Math.max(...points)===3
  const title=welcome?'Подарок':!dif?'Ничья':final?(win?'Победа':'Поражение'):(win?'Раунд выигран':'Раунд проигран')
  const next=titles[(firstMap+roundNo+1)%titles.length]
@@ -592,7 +595,7 @@ const raids=createRaids(scene,$('raid'),{
 },()=>game.random())
 const practiceMode=practice({
  duel:()=>!!duel||waiting||!$('rooms').hidden,enabled:()=>game&&!home&&!done&&modal.hidden,
- canEdit:()=>home&&!album.active&&$('draft').hidden,
+ canEdit:()=>!cup?.open&&home&&!album.active&&$('draft').hidden,
  onChange(key){
   if(key==='all'||key==='reset'){
    temporaryDeck=practiceMode.settings.all?mainBank.deck:null
@@ -698,7 +701,7 @@ function init(){
  $('left').querySelector('i').style.backgroundImage=pictures[lineup[0]]
  $('right').querySelector('i').style.backgroundImage=pictures[rival[0]]
  $('myName').textContent=duel?.mode==='teams'?'Вы + союзник':'Вы'
- $('opponent').textContent=duel?(duel.mode==='teams'?'Соперники':'Друг'):draftDeck?'Драфт':aiDeck.name
+ $('opponent').textContent=cup?.fighting?cup.opponent():duel?(duel.mode==='teams'?'Соперники':'Друг'):draftDeck?'Драфт':aiDeck.name
  $('series').children[0].textContent=points[0];$('series').children[1].textContent=series()?'РАУНД '+(roundNo+1):formatName().toUpperCase();$('series').children[2].textContent=points[1]
  done=playing=false;modal.hidden=true
  refresh(0)
@@ -868,6 +871,7 @@ function dialog(title,txt){
  const pause=title==='Пауза'
  modal.innerHTML='<div class="panel"><h1>'+title+'</h1><p>'+txt+'</p><button class="action">Продолжить</button><button class="minor" id="restart">В меню</button></div>'
  modal.querySelector('button').onclick=close
+ if(cup?.fighting)$('restart').textContent='К сетке'
  $('restart').onclick=()=>menu()
  if(pause||duel){
   const rack=document.createElement('div')
@@ -954,6 +958,7 @@ function frame(now){
    const {winner,diff,reason}=game.result
    finishRound(game.trio?(!winner?0:winner===seatMe?1:-1):diff*sideMe,reason)
   }
+  if(home){requestAnimationFrame(frame);return}
   if(restoring&&!duel.recovering&&!done){
    squad.reset(game,current,mapIndex,seatMe);renderHand();if(game.stop)dial.show()
    hint('Бой восстановлен')
@@ -972,7 +977,7 @@ function frame(now){
 }
 function openInvite(){
  const code=asRoomId(location.href)
- if(!home||waiting||album.active||!$('draft').hidden)return
+ if(cup?.open||!home||waiting||album.active||!$('draft').hidden)return
  let prev=previousDuel()
  // A new window inherits a copy of the opener's sessionStorage. It needs
  // its own seat, whereas a reload must keep the original token.
@@ -991,8 +996,18 @@ function openInvite(){
  }else $('roomStatus').textContent='В этой вкладке остался незавершённый матч.'
 }
 window.addEventListener('hashchange',openInvite)
-menu('',true);openInvite()
-social=friends({names:roomNames,available:()=>home&&!waiting&&!album.active&&$('draft').hidden,
+cup=tournamentUI({pictures,deck:()=>{bank.reload();return bank.deck},
+ back:()=>{duel?.close(false);duel=null;menu();resize()},
+ play:async saved=>{
+  practiceMode.resetAll()
+  const channel=await connectDuel(saved.id,0,bank.deck,saved,'duel')
+  if(!cup.fighting){channel.close(false);return}
+  duel=channel;seatMe=duel.seat;sideMe=duel.side
+  lineup=duel.deck;resetSeries();firstMap=duel.arena
+  points=saved.points;roundNo=saved.round;prepareDuel()
+ }})
+menu('',true);if(!cup.restore())openInvite()
+social=friends({names:roomNames,available:()=>!cup.open&&home&&!waiting&&!album.active&&$('draft').hidden,
  host:(mode,id)=>{roomPage();selectNetMode(mode);findGame('',null,id)},
  join:id=>{roomPage();findGame(id)}})
 frame(performance.now());$('loading').hidden=true

@@ -1,0 +1,146 @@
+import {protocol,randomId,roomRequest,fileCache} from './rooms.js'
+
+export function tournamentUI({pictures,deck,back,play}){
+ const el=document.createElement('section'),live=document.createElement('div')
+ el.id='cup';el.hidden=true;live.id='cupLive'
+ document.querySelector('#stage').append(el)
+ document.querySelector('#hud').append(live)
+ const local=location.protocol==='file:',bookmark='slop.cup.1'
+ let polling=false,cache,state,token,id,active=false,battle=null,pending=null,epoch=0,queue=Promise.resolve(),last='',notice=''
+ const all=()=>state.rounds.flat()
+ const current=()=>all().find(m=>m.id===state.current)
+ const opponent=()=>state.players[current()?.pair.find(i=>i!==state.me)]
+ function persist(){
+  try{sessionStorage.setItem(bookmark,JSON.stringify({id,token,pending}))}catch{}
+ }
+ async function send(data){
+  const body={protocol,op:'cup',id,token,...data}
+  let result
+  if(local){
+   cache??=fileCache(localStorage)
+   result=await roomRequest(cache,body)
+  }else{
+   const res=await fetch('/api/duel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)})
+   result={status:res.status,body:await res.json()}
+  }
+  if(result.status!==200)throw Object.assign(Error(result.body.error),{status:result.status})
+  return result.body
+ }
+ function stop(){
+  if(!battle)return
+  battle=null;live.replaceChildren();back();el.hidden=false;last=''
+ }
+ function close(){
+  epoch++;stop();active=false;el.hidden=true;state=pending=null;id='';last=notice=''
+  try{
+   sessionStorage.removeItem(bookmark)
+   const url=new URL(location.href);url.searchParams.delete('cup');history.replaceState(null,'',url)
+  }catch{}
+ }
+ function banner(text){
+  notice=text
+  const p=el.querySelector('.cupNote')
+  if(p)p.textContent=text
+ }
+ function request(action,extra={}){
+  if(action==='poll'){if(polling)return;polling=true}
+  const generation=epoch
+  queue=queue.then(async()=>{
+   if(!active||generation!==epoch)return
+   const data=pending||{action,...extra}
+   if(state&&['create','join'].includes(action))return
+   const next=await send(data)
+   if(!active||generation!==epoch)return
+   state=next;id=next.id
+   if(data.action==='report'){
+    pending=null;notice=data.side===0?'Ничья':data.won?'Раунд выигран':'Раунд проигран'
+   }
+   if(data.action!=='poll')persist()
+   if(notice.startsWith('Нет связи'))notice=''
+   if(battle&&(battle.id!==next.current||battle.round!==current()?.round))stop()
+   if(next.resume&&!battle){
+    battle=next.resume;notice='';render()
+    await play(battle)
+   }
+   if(generation===epoch)render()
+  }).catch(err=>{
+   if(generation!==epoch)return
+   if(action==='enter')stop()
+   if([403,404].includes(err.status)&&id){close();open()}
+   render()
+   banner(err.status?err.message:'Нет связи. Проверьте подключение')
+  }).finally(()=>{if(action==='poll')polling=false})
+ }
+ function open(code=''){
+  active=true;token=randomId(16);el.hidden=false
+  el.innerHTML='<div class="cupGate"><h2>🏆 ТУРНИР</h2><p>2–8 игроков · Случайные пары · До 3 побед в каждой паре</p><input id="cupName" maxlength="12" placeholder="Твой ник" aria-label="Ник"><button class="chunk" data-act="create">Создать турнир</button><div><input id="cupCode" maxlength="10" placeholder="Код турнира" aria-label="Код турнира"><button class="minor" data-act="join">Войти</button></div><small>Колода фиксируется на весь турнир</small><span class="cupNote"></span><button class="minor" data-act="exit">‹ Меню</button></div>'
+  try{el.querySelector('#cupName').value=localStorage.cupName||JSON.parse(localStorage['slop.social.1']||'{}').name||''}catch{}
+  el.querySelector('#cupCode').value=code.toUpperCase()
+ }
+ function ticker(){
+  const others=all().filter(m=>m.winner===null&&!m.pair.includes(null)&&m.id!==battle.id)
+  const html=others.map(m=>'<span>'+state.players[m.pair[0]]+' <b>'+m.score.join(' : ')+'</b> '+state.players[m.pair[1]]+'</span>').join('')
+  if(live.innerHTML!==html)live.innerHTML=html
+ }
+ function render(){
+  if(!state)return
+  if(battle&&el.hidden){ticker();return}
+  const {players,me,rounds,champion}=state
+  const snapshot=JSON.stringify([state,!!battle,notice])
+  if(last===snapshot)return
+  last=snapshot
+  const person=i=>i==null?'…':(i===me?'★ ':'')+players[i]
+  let body='',footer='',title='ТУРНИР'
+  if(!rounds.length){
+   title+=' · '+players.length+' / 8'
+   body='<div class="cupSeats">'+Array.from({length:8},(_,i)=>'<div class="'+(i===me?'mine':'')+'"><i></i>'+(players[i]?person(i):'Свободно')+'<small>'+(i===0?'Организатор':'№ '+(i+1))+'</small></div>').join('')+'</div>'
+   footer='<button class="minor" data-act="copy">'+(local?'Код':'Пригласить')+' · '+id.toUpperCase()+'</button>'+(me===0?'<button class="chunk" data-act="start" '+(players.length<2?'disabled':'')+'>Начать турнир</button>':'Ждём старта')
+  }else{
+   title=champion===null?'ТУРНИРНАЯ СЕТКА':'ЧЕМПИОН · '+players[champion]
+   body='<div class="cupTree">'+rounds.map((games,r)=>'<div><h3>'+['ФИНАЛ','ПОЛУФИНАЛ','¼ ФИНАЛА'][rounds.length-r-1]+'</h3><section>'+games.map(m=>
+    '<article class="'+(m.pair.includes(me)?'mine':'')+'">'+m.pair.map((p,j)=>
+     '<div class="'+(p!==null&&p===m.winner?'won':'')+'">'+(m.bye&&j?'Автопроход':person(p))+'<b>'+(m.bye?'':m.walkover?(p===m.winner?'✓':'—'):p===null?'':m.score[j])+'</b></div>').join('')+'</article>').join('')+'</section></div>').join('')+'</div>'
+   const out=all().some(m=>m.pair.includes(me)&&m.winner!==null&&m.winner!==me)
+   footer=champion!==null?(champion===me?'Кубок твой!':'Турнир завершён'):battle?'Ждём соперника · до 2 минут':pending||state.confirming?'Сверяем результат…':current()?'<button class="chunk" data-act="enter">В бой · Раунд '+(current().round+1)+'</button>':out?'Вы выбыли · Наблюдение':'Ждём вторую пару'
+  }
+  el.innerHTML='<header><button class="minor" data-act="exit">‹ Выйти</button><h2>🏆 '+title+'</h2><small>ДО 3 ПОБЕД</small></header>'+body+'<footer><span class="cupNote"></span>'+footer+'</footer>'
+  el.querySelectorAll('.cupSeats i').forEach((icon,i)=>{if(players[i])icon.style.backgroundImage=pictures[i]})
+  banner(notice)
+ }
+ el.onclick=async e=>{
+  const action=e.target.closest('button')?.dataset.act
+  if(action==='exit'){
+   if(state&&state.rounds.length&&state.champion===null&&!all().some(m=>m.pair.includes(state.me)&&m.winner!==null&&m.winner!==state.me)&&!confirm('Выйти из турнира и сдаться?'))return
+   if(id)send({action:'leave'}).catch(()=>{})
+   close()
+  }else if(action==='copy'){
+   try{await navigator.clipboard.writeText(local?id:location.href.split(/[?#]/)[0]+'?cup='+id);banner('Скопировано!')}catch{banner('Код '+id.toUpperCase())}
+  }else if(action==='create'||action==='join'){
+   const name=el.querySelector('#cupName').value.trim()
+   try{localStorage.cupName=name}catch{}
+   request(action,{name,deck:deck(),id:el.querySelector('#cupCode').value.trim().toLowerCase()})
+  }else if(action==='start')request(action)
+  else if(action==='enter')request(action,{match:state.current,round:current().round})
+ }
+ document.querySelector('#cupBtn').onclick=()=>open()
+ setInterval(()=>{if(active&&id&&state?.champion==null)request('poll')},2500)
+ return {
+  get open(){return active},get fighting(){return !!battle},opponent,
+  restore(){
+   const code=new URL(location.href).searchParams.get('cup')
+   let saved
+   try{saved=JSON.parse(sessionStorage.getItem(bookmark))}catch{}
+   if(saved&&(!code||code===saved.id)&&!(window.opener&&performance.getEntriesByType('navigation')[0]?.type==='navigate')){
+    open();({id,token,pending}=saved);request('poll');return true
+   }
+   if(code){open(code);return true}
+   return false
+  },
+  ready(){if(battle){el.hidden=true;ticker()}},
+  returnToBoard(message){stop();notice=message||'Бой можно продолжить';render()},
+  finish(side,won){
+   pending={action:'report',match:battle.id,round:battle.round,side,won}
+   persist();stop();render();request('report')
+  }
+ }
+}

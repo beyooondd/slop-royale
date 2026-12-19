@@ -1,3 +1,4 @@
+import {tournament} from './tournament.js'
 import {mailbox} from './mailbox.js'
 // One immutable deck and one append-only command stream per player and round.
 // Coordinates are hundredths of a world unit. Positive uid means 'cast this unit'.
@@ -32,7 +33,7 @@ export function randomId(bytes){
 const admissions=new Map()
 export async function roomRequest(cache,body){
  if(body?.op==='social'&&body.protocol===protocol)return mailbox(cache,body)
- if(body?.op!=='join')return request(cache,body)
+ if(body?.op!=='join'&&body?.op!=='cup')return request(cache,body)
  const id=body.id
  const next=(admissions.get(id)||Promise.resolve()).catch(()=>{}).then(()=>request(cache,body))
  admissions.set(id,next)
@@ -42,6 +43,7 @@ async function request(cache,body){
  const {op,token,round,through,actions,deck}=body||{}
  if(body?.protocol!==protocol)return fail(409,'Обновите игру у всех игроков')
  if(typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token))return fail(400,'Нужен ключ игрока')
+ if(op==='cup')return tournament(cache,body,randomId,validDeck)
  const id=op==='create'?randomId(5):body.id
  if(typeof id!=='string'||!/^[a-f0-9]{10}$/.test(id))return fail(400,'Проверьте код комнаты')
  const get=k=>cache.get(id+':'+k)
@@ -78,7 +80,7 @@ async function request(cache,body){
   await Promise.all(seats.filter(n=>!players[n]).map(async n=>{players[n]=await get('p'+n)}))
  }
  let seat=seats.find(n=>players[n]?.token===token)
- if(!seat&&op==='join'){
+ if(!seat&&op==='join'&&!host.cup){
   seat=seats.find(n=>!players[n])
   if(seat){
    if(!validDeck(deck))return fail(400,'Сначала соберите колоду')
