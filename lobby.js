@@ -43,33 +43,47 @@ export function showcase(studio,models){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.12,58)
  scene.environment=studio.environment;scene.environmentIntensity=.515
  for(const l of studio.children)if(l.isLight)scene.add(l.clone())
- scene.fog=new T.FogExp2(0x80ccff,.033)
+ scene.fog=new T.FogExp2(0xb468a6,.044)
  scene.background=canvas(1536,864,(c,w,h)=>{
-  const g=c.createRadialGradient(.278*w,.321*h,20,.29*w,.39*h,.75*w)
-  for(const [n,col] of [[0,'#fffad0'],[.132,'#ffdb74'],[.26,'#46c4f6'],[.57,'#1167cf'],[1,'#181857']])g.addColorStop(n,col)
+  // Twilight behind the fighters and a quiet, high-contrast field for the menu.
+  const g=c.createRadialGradient(.277*w,.34*h,8,.277*w,.34*h,.7*w)
+  for(const [n,col] of [[0,'#fff0ae'],[.21,'#fd865e'],[.33,'#87397e'],[.54,'#2d256c'],[1,'#080e30']])g.addColorStop(n,col)
   c.fillStyle=g;c.fillRect(0,0,w,h)
-  c.translate(.281*w,.378*h)
-  for(let j=0;j<32;j++){
-   c.rotate(TAU/32);c.beginPath();c.moveTo(0,0);c.lineTo(1480,-52);c.lineTo(1480,53);c.fillStyle='#befcff16';c.fill()
+  c.save();c.translate(.278*w,.35*h)
+  for(let j=0;j<48;j++){
+   c.rotate(TAU/48);c.beginPath();c.moveTo(0,0);c.lineTo(1240,-33);c.lineTo(1240,34);c.fillStyle='#ffe2a411';c.fill()
+  }
+  c.restore()
+  for(let j=0;j<190;j++){
+   const x=(.5+.5*sin(j*27.325))*w,y=(.5+.5*cos(j*3.721))*h,r=j%9===1?2:1
+   c.fillStyle='#fff9c99c';c.fillRect(x,y,r,r)
+  }
+  for(let k=0;k<4;k++){
+   c.fillStyle=['#7b477f77','#5e377b98','#251f64aa','#10113e'][k]
+   c.beginPath();c.moveTo(0,h)
+   for(let x=0;x<w+15;x+=14){
+    c.lineTo(x,h*(.50+k*.117+.08*sin(.013*x+k)+.048*cos(x*.026+4*k)+.017*sin(x*.085)))
+   }
+   c.lineTo(w,h);c.fill()
   }
  })
  plinth(scene)
- const islands=[island(scene,-2.54,.37,-4.65,.745),island(scene,2.34,.72,-3.78,.572)]
+ const islands=[island(scene,-2.54,.37,-4.65,.745),island(scene,2.73,.72,-3.78,.55)]
  const clouds=group(scene)
  for(let j=0;j<14;j++)for(let k=0;k<8;k++){
   const x=sin(2.4*j)*6.83+.254*k
-  ball(clouds,k%3?0xe2f5ff:0xb8d9ff,x,-.51+1.03*sin(j*4.7)+.311*cos(k*2.2),-4-.416*j,.775+.312*sin(k),.512+.268*sin(k),.61,stone,10)
+  ball(clouds,k%3?0x8863b4:0x564f9d,x,-1.62+.81*sin(j*4.7)+.311*cos(k*2.2),-4-.416*j,.775+.312*sin(k),.512+.268*sin(k),.61,stone,10)
  }
  batch(clouds,false)
- const cast=group(scene),heroes=[11,13,14].map(i=>opponent(models[i]))
- const layout=[[-.03,0,-.341,1.14,.18],[-.927,0,.826,.765,.35],[.956,0,.758,.806,-.454]]
+ const cast=group(scene),heroes=[2,4,5].map(i=>opponent(models[i]))
+ const layout=[[-.03,0,-.341,1.17,.12],[-1.02,0,.71,.89,.41],[1.09,0,.71,.89,-.38]]
  heroes.forEach((hero,i)=>{
   const [x,y,z,scale,angle]=layout[i]
   cast.add(hero);hero.position.set(x,y,z);hero.rotation.y=angle;hero.scale.multiplyScalar(scale)
   shade(cast,x,z,i===0?2.42:1.567,i===0?1.562:1.168,.95,.026)
  })
  const aura=group(scene,0,1.459,-1.76)
- glow(aura,0xffe096,0,0,-.14,4.73,.657)
+ glow(aura,0xffce65,0,0,-.14,5.63,.88)
  for(const r of [1.677,1.737])tor(aura,0xffed9a,0,0,0,r,.011,lit,100)
  for(let j=0;j<16;j++){
   const a=TAU*j/16
@@ -79,7 +93,7 @@ export function showcase(studio,models){
  const dust=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),105)
  scene.add(dust);dust.frustumCulled=false
  const spark=new T.Object3D()
- for(let i=0;i<105;i++)dust.setColorAt(i,new T.Color([0xffa6d8,0xfff3ac,0xffffff][i%3]))
+ for(let i=0;i<105;i++)dust.setColorAt(i,new T.Color([0xff6435,0xffd26e,0xfff4b4][i%3]))
  const home=document.getElementById('home'),stage=document.getElementById('stage')
  let spin=0,grab=null,attack=0,chosen=0,last=0
  home.onpointerdown=e=>{
@@ -117,7 +131,7 @@ export function showcase(studio,models){
   cast.rotation.y=spin+.087*sin(.945*t)
   for(let i=0;i<dust.count;i++){
    const a=i*2.39,y=(t*(.19+.043*(i%3))+i*.137)%4.7
-   spark.position.set(sin(a)*3+.317*sin(t+a),3.9-y,1.672*cos(a)-.66)
+   spark.position.set(sin(a)*3+.317*sin(t+a),y-.6,1.672*cos(a)-.66)
    spark.scale.set(.016,.047,.007).multiplyScalar(Math.max(0,sin(y*.67))*(.813+.58*cos(t*3+a)))
    spark.rotation.set(t+a,a,1.54*cos(a+t));spark.updateMatrix();dust.setMatrixAt(i,spark.matrix)
   }

@@ -44,7 +44,7 @@ test('fair byes, automatic pass on withdrawal, and no unassigned entry',async()=
  for(let n=2;n<=8;n++){
   const {call,view}=await room(n)
   const first=view.rounds[0]
-  assert.equal(first.filter(m=>m.bye).length,2*first.length-n)
+  assert.equal(first.filter(m=>m.bye).length,n===6?0:2*first.length-n)
   const [a,b]=first[0].pair
   if(n>2)assert.equal((await call(first[1].pair[0],'enter',{match:first[0].id,round:0})).body.resume,undefined)
   await call(a,'leave')
@@ -68,4 +68,44 @@ test('no-show after opponent enters the arena',async()=>{
  await call(a,'enter',{match,round:0})
  cache.set(match+':ready:0:0',Date.now()-121000,{ttl:7200})
  assert.equal((await call(b,'poll')).body.champion,a)
+})
+async function win(call,m,side=1,losses=0){
+ for(let round=0;round<losses+3;round++){
+  for(const p of m.pair)await call(p,'report',{match:m.id,round,side:round<losses?-side:side})
+ }
+}
+test('four players: bronze is playable after the final',async()=>{
+ const {view,call}=await room(4),semis=view.rounds[0]
+ await Promise.all(semis.map(m=>win(call,m)))
+ const [gold,bronze]=(await call(0,'poll')).body.rounds[1]
+ assert.deepEqual(gold.pair,semis.map(m=>m.pair[0]))
+ assert.deepEqual(bronze.pair,semis.map(m=>m.pair[1]))
+ await win(call,gold)
+ const player=(await call(bronze.pair[0],'poll')).body
+ assert.equal(player.current,bronze.id)
+ assert.equal(player.complete,false)
+ await win(call,bronze,-1)
+ const end=(await call(0,'poll')).body
+ assert.ok(end.complete)
+ assert.equal(end.rounds[1][1].winner,bronze.pair[1])
+ assert.equal(end.champion,gold.pair[0])
+})
+test('six players: separate round robins, tiebreak and crossover semifinals',async()=>{
+ const {view,call}=await room(6)
+ const [a,b]=view.tables.map(t=>t.map(row=>row.player))
+ assert.equal(new Set([...a,...b]).size,6)
+ assert.equal((await call(a[2],'poll')).body.current,undefined)
+ for(let r=0;r<3;r++)await win(call,view.rounds[r][0],1,[0,1,2][r])
+ assert.equal((await call(a[0],'poll')).body.groupDone,false)
+ for(let r=0;r<3;r++)await win(call,view.rounds[r][1],r===2?-1:1)
+ const v=(await call(b[2],'poll')).body
+ assert.equal(v.out,true)
+ assert.deepEqual(v.tables[0].map(row=>row.wins),[1,1,1])
+ assert.deepEqual(v.tables[1].map(row=>row.wins),[2,1,0])
+ assert.deepEqual(v.rounds[3].map(m=>m.pair),[[a[0],b[1]],[b[0],a[2]]])
+ for(const m of v.rounds[3])await win(call,m)
+ const final=(await call(0,'poll')).body.rounds[4][0]
+ assert.deepEqual(final.pair,[a[0],b[0]])
+ await win(call,final)
+ assert.equal((await call(0,'poll')).body.champion,a[0])
 })

@@ -335,3 +335,25 @@
 #cupLive{position:absolute;top:11.5cqh;left:50%;transform:translateX(-50%);display:flex;gap:.65cqh;font: min(1.26cqw,2.14cqh) R;white-space:nowrap;pointer-events:none}
 #cupLive span{background:#071637ee;border:.2cqh solid #8cc9ff;border-radius:1cqh;padding:.44cqh 1cqh}
 #cupLive b{color:#ffdc54;margin:0 .3em}
+.cupTree.withBronze>div+div article:before,.cupTree.withBronze>div:first-child article:after{display:none}
+.cupTree.withBronze article strong{position:absolute;bottom:110%;width:100%;text-align:center;font-size:2.6cqh;letter-spacing:.08em;color:#ffdd6c}
+.cupTree.withBronze>div:last-child article:last-child strong{color:#ffb485}
+.cupTree.withBronze>div{width:32cqw}
+.cupGroups{display:flex;width:94%;gap:3cqw;font-size:min(1.65cqw,2.7cqh)}
+.cupGroups section{flex:1;background:#081e55bb;border:.38cqh solid #61beff;border-radius:2.6cqh;padding:2cqh 1.4cqw;box-shadow:0 .7cqh #061638}
+.cupGroups h3{letter-spacing:.08em;font-size:3.3cqh}
+.cupTable{margin:1.6cqh 0 2.5cqh}
+.cupTable>div,.fixture{display:grid;align-items:center;text-align:center;grid-template-columns:2fr 1fr 1fr;height:6.25cqh;padding:0 1cqw}
+.cupTable>div{border-bottom:.2cqh solid #78abff66}
+.cupTable>div:first-child{color:#99ceff;font-size:2.25cqh}
+.cupTable>div:nth-child(2),.cupTable>div:nth-child(3){color:#a6ff94;background:#2c926337}
+.cupTable span:first-child,.fixture span:first-child{text-align:left}
+.fixture{grid-template-columns:1fr 6cqw 1fr;background:#2452a2;border:.32cqh solid #4578c4;border-radius:1.4cqh;margin:1.2cqh 0;height:8cqh;font-size:min(1.43cqw,2.56cqh)}
+.fixture span:last-child{text-align:right}
+.fixture b{color:#ffda50;font-weight:400}
+#cup footer .cupNote{max-width:28cqw;text-align:center}
+#home{background:linear-gradient(0deg,#080727b8,transparent 19%),linear-gradient(90deg,transparent 48%,#100c3d6b 63%,#1113406b)}
+#homeBrand:before,#homeBrand:after{content:'';position:absolute;top:39%;left:5%;width:18%;height:25%;background:linear-gradient(#fff9ba,#ffad2d 48%,#fa6d18);clip-path:polygon(0 0,100% 24%,93% 50%,26% 34%,90% 60%,84% 79%,42% 65%,81% 88%,75% 100%,34% 81%,19% 46%)}
+#homeBrand:after{left:auto;right:5%;transform:scaleX(-1)}
+#cup .cupLines{position:absolute;left:47%;width:6%;top:33.1%;height:31.5%;overflow:visible;pointer-events:none}
+#cup .cupLines path{fill:none;stroke-width:1.6}
