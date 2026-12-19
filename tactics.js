@@ -35,7 +35,7 @@ export const roster=[
  ...additions,
  {name:'Артес',job:'Гигант прилива',skill:'Чёрный водоворот',info:'Стягивает наземных бойцов в радиусе 3,6 м, оглушает на 1,1 с и наносит 360 урона. Лечится на 160 за цель, максимум 640. На здания и воздух не действует.',hp:3200,dmg:360,range:1.52,speed:.61,rate:1.72,cost:7,tone:0x19edce},
  {name:'Мистер П',job:'Робот-трибуна',skill:'Срочное обращение',info:'Стреляет звуковыми волнами по земле и воздуху. Ульта наносит 220 урона в радиусе 2,6 м вокруг цели. Бойцы на 1 с замирают и слушают.',hp:1040,dmg:123,range:3.1,speed:.91,rate:1.23,cost:4,tone:0x58efff},
- {name:'Двуглав',job:'Страж двух стихий',skill:'Лёд и пламя',info:'Замораживает вражеских бойцов на земле и в воздухе в радиусе 2,8 м на 1 с. Через 0,4 с огонь наносит им 320 урона. Здания не задевает.',hp:2250,dmg:196,rate:1.24,range:1.31,speed:.84,cost:6,tone:0x56caff},
+ {retired:true}, // Reserve slot 32 so saved card IDs never move.
  {name:'Слоп',job:'Король слизи',skill:'Слоп пополам',info:'После гибели распадается на двух быстрых слопиков. У каждого 185 здоровья и 54 урона. Слопики больше не делятся.',hp:715,dmg:119,rate:1.12,range:1.02,speed:1.14,cost:3,tone:0x8fff22},
  {name:'Молния',job:'Заклинание',skill:'Гнев небес',info:'Через 0,55 с бьёт всех врагов в радиусе 2,35 м и оглушает на 0,6 с. Башни получают 30% урона.',radius:2.35,dmg:1150,cost:7,tone:0xffdb53},
  {name:'Фриз',job:'Заклинание',skill:'Вечная мерзлота',info:'На 3 секунды замораживает врагов и башни в радиусе 2,6 м. Прерывает атаки. Башни получают 30% урона.',radius:2.6,dmg:92,cost:4,tone:0x59eaff},
@@ -49,7 +49,7 @@ export const roster=[
 
 // Only heroes can build an ultimate. Squads, siege payloads and totems
 // have an innate action instead. Ground melee cannot hit airborne opponents.
-export const canCast=i=>i<15||i===18||i===20||i===24||i===30||i===31||i===32||i===37||i===38
+export const canCast=i=>i<15||i===18||i===20||i===24||i===30||i===31||i===37||i===38
 export const outageRadius=3.6
 export const inOutage=(a,t)=>t.hp>0&&a.side!==t.side&&!t.structure&&!t.stationary&&
  (t.x-a.x)**2+(t.z-a.z)**2<=outageRadius**2

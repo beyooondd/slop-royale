@@ -1,5 +1,5 @@
 import {displayBust} from './bust.js'
-import {rank,boxes,chances,rarity,maxLevel} from './loot.js'
+import {activeIds,rank,boxes,chances,rarity,maxLevel} from './loot.js'
 import {opponent} from './optimize.js'
 import {deckDrag,relativePoint} from './controls.js'
 import {Color} from 'three'
@@ -9,20 +9,20 @@ const lock='<svg viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="13" r
 
 export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu,previewVoice,gift}){
  const $=id=>document.getElementById(id),root=$('album'),clones=[]
- let page=0,filter=0
+ let page=0,filter=0,tier=-1
  let selected=0,model,placing=false,angle,attack=0,pointer
- const featured=[41,39,40,38,37,34,35,36,33,32,30]
- const order=[...featured,...pictures.map((_,i)=>i).filter(i=>!featured.includes(i))]
+ const featured=[38,34,41,39,40,37,35,36,33,30]
+ const order=[...featured,...activeIds.filter(i=>!featured.includes(i))]
  const ready=h=>h.owned&&h.need&&h.copies>=h.need
  function notify(){
-  $('albumBtn').querySelector('i').hidden=!bank.welcome&&!pictures.some((_,i)=>ready(bank.values(i)))
+  $('albumBtn').querySelector('i').hidden=!bank.welcome&&!activeIds.some(i=>ready(bank.values(i)))
  }
  function hide(){
   root.hidden=true;model?.removeFromParent();model=null;pointer=null
   root.replaceChildren()
  }
  function show(i){
-  bank.reload();filter=0;page=Math.floor(order.indexOf(i??order[0])/10)
+  bank.reload();tier=-1;filter=0;page=Math.floor(order.indexOf(i??order[0])/10)
   $('home').hidden=true
   root.hidden=false
   root.innerHTML=`
@@ -33,9 +33,16 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
     <div class="bookTitle">КОЛОДА <span id="average"></span><nav id="deckTabs"></nav><button class="minor" id="odds">Шансы</button><aside id="present"></aside></div>
     <div id="picks" class="albumGrid"></div>
     <div id="pickHint" role="status"></div>
-    <div class="bookTitle"><span id="owned"></span><button class="minor" id="category"></button><nav id="pages"><button class="minor" id="prevPage" aria-label="Назад">‹</button><span></span><button class="minor" id="nextPage" aria-label="Далее">›</button></nav></div>
+    <div class="bookTitle"><span id="owned"></span><button class="minor" id="tiers">Редкости</button><button class="minor" id="category"></button><nav id="pages"><button class="minor" id="prevPage" aria-label="Назад">‹</button><span></span><button class="minor" id="nextPage" aria-label="Далее">›</button></nav></div>
     <div id="shelf" class="albumGrid"></div>
    </section>
+   <div id="rarities" hidden>
+    <section role="dialog" aria-modal="true" aria-labelledby="tiersHeading">
+     <header><h2 id="tiersHeading">РЕДКОСТИ КАРТ</h2><button class="minor" id="tierClose" aria-label="Закрыть">×</button></header>
+     <div id="tierGrid"></div>
+     <button id="allTiers" class="chunk sky">Все редкости</button>
+    </section>
+   </div>
    <div id="rules" hidden>
     <div><strong>СУНДУКИ ЗА ПОБЕДУ</strong>
     <p>Один сундук за три победы в серии. Шанс получить лазурный — 57%, магический — 33%, легендарный — 10%.</p>
@@ -48,7 +55,26 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   $('leaveAlbum').onclick=()=>menu()
   $('odds').onclick=()=>{$('rules').hidden=false}
   $('rules').onclick=()=>{$('rules').hidden=true}
-  $('category').onclick=()=>{filter=(filter+1)%5;page=0;paint()}
+  const panel=$('rarities')
+  const dismiss=()=>{panel.hidden=true;$('tiers').focus()}
+  $('tiers').onclick=()=>{
+   panel.hidden=false
+   $('tierGrid').replaceChildren()
+   for(const r of [0,1,2,4,3]){
+    const ids=order.filter(i=>rank[i]===r),i=ids[0]
+    const b=document.createElement('button')
+    b.setAttribute('aria-pressed',String(tier===r))
+    b.innerHTML='<span class="portrait r'+r+'" data-hero="'+i+'" data-rank="'+r+'"><div></div></span><strong>'+rarity[r]+'</strong><span>'+ids.filter(id=>bank.values(id).owned).length+' / '+ids.length+'</span>'
+    b.querySelector('div').style.backgroundImage=pictures[i]
+    b.onclick=()=>{tier=r;filter=page=0;dismiss();choose(i,false)}
+    $('tierGrid').append(b)
+   }
+   $('tierClose').focus()
+  }
+  $('tierClose').onclick=dismiss
+  panel.onclick=e=>{if(e.target===panel)dismiss()}
+  $('allTiers').onclick=()=>{tier=-1;filter=page=0;dismiss();paint()}
+  $('category').onclick=()=>{filter=tier<0?(filter+1)%5:0;tier=-1;page=0;paint()}
   $('prevPage').onclick=()=>{page--;paint()}
   $('nextPage').onclick=()=>{page++;paint()}
   const zone=$('spin')
@@ -66,8 +92,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   selected=i;placing=place&&bank.values(i).owned
   model?.removeFromParent()
   model=clones[i]??=(i===31?displayBust():opponent(models[i]));studio.add(model)
-  if(i===32)model.scale.setScalar(.91)
-  angle=i===31||i===32||i===41?0:.34;attack=0
+  angle=i===31||i===41?0:.34;attack=0
   studio.background=new Color(0x102357)
   halo.material.color.set(bank.values(i).tone)
   paint()
@@ -110,12 +135,15 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
    $('deckTabs').append(button)
   }
   const ids=order.filter(i=>{
+   if(tier>=0)return rank[i]===tier
    const c=bank.values(i)
    return [true,!c.radius&&!c.stationary,!!c.radius,!!c.stationary,c.owned][filter]
   })
   const count=Math.max(1,Math.ceil(ids.length/10))
   page=(page+count)%count
-  $('category').textContent=['Все карты','Бойцы','Магия','Здания','Открытые'][filter]+' ▾'
+  $('tiers').classList.toggle('filtered',tier>=0)
+  $('tiers').textContent=tier<0?'Редкости':rarity[tier]
+  $('category').textContent=tier>=0?'Все карты ×':['Все карты','Бойцы','Магия','Здания','Открытые'][filter]+' ▾'
   $('pages').querySelector('span').textContent=(page+1)+' / '+count
   $('nextPage').disabled=$('prevPage').disabled=count<2
   $('shelf').replaceChildren(...ids.slice(page*10,page*10+10).map(i=>card(i)))
@@ -124,7 +152,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
   extra.innerHTML=chestIcon+'<span>'+(bank.welcome?'Забрать':'Сундуки')+'</span>'
   extra.onclick=bank.welcome?gift:$('odds').onclick
   $('present').replaceChildren(extra)
-  $('owned').textContent=bank.owned+' / '+models.length
+  $('owned').textContent=bank.owned+' / '+order.length
   $('pickHint').textContent=message||(placing?h.name+' · нажми на место в колоде':'Перетащи карту в колоду. Первые четыре начнут бой.')
   const advance=!!h.need&&h.owned
   const stat=(s,k,v)=>'<span>'+s+' <b>'+k+'</b>'+(advance?' <i>→ '+v+'</i>':'')+'</span>'
@@ -151,6 +179,7 @@ export function collection({bank,pictures,models,studio,cam,halo,badge,note,menu
  }
  window.addEventListener('keydown',e=>{
   if(root.hidden||e.key!=='Escape')return
+  if(!$('rarities').hidden){$('tierClose').click();return}
   if(!$('rules').hidden)$('rules').hidden=true
   else menu()
  })

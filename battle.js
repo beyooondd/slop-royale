@@ -11,8 +11,8 @@ const cardStats=()=>({dealt:0,buildings:0,healing:0,kills:0,plays:0,casts:0})
 const sideState=deck=>({
  deck:deck.slice(),mana:6,lock:0,stats:roster.map(cardStats),spent:0,wasted:0
 })
-export const bodySize=i=>i===30?.5:i===32?.46:[19,21,23].includes(i)?.213:[2,13,20,22].includes(i)?.385:roster[i]?.stationary?.53:.306
-export const scaleOf=i=>i===30?1.13:[19,21,23].includes(i)?.52:[0,1,3,6,32,38].includes(i)?.94:[2,4,5,13,18,22,25,26,39,40,41].includes(i)?.85:.762
+export const bodySize=i=>i===30?.5:[19,21,23].includes(i)?.213:[2,13,20,22].includes(i)?.385:roster[i]?.stationary?.53:.306
+export const scaleOf=i=>i===30?1.13:[19,21,23].includes(i)?.52:[0,1,3,6,38].includes(i)?.94:[2,4,5,13,18,22,25,26,39,40,41].includes(i)?.85:.762
 export function randomStream(seed){
  let s=seed>>>0
  return ()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296}
@@ -96,7 +96,7 @@ export class Battle{
  check(owner,i,x,z,uid=0){
   const side=this.trio?owner:Math.sign(owner)
   const team=this.teams[owner]
-  if(this.stop||this.result||!team||!roster[i])return {ok:false,reason:'Сейчас нельзя'}
+  if(this.stop||this.result||!team||!roster[i]||roster[i].retired)return {ok:false,reason:'Сейчас нельзя'}
   if(this.trio&&!this.tower(side).hp)return {ok:false,reason:'Крепость разрушена'}
   if(uid){
    const unit=this.all.find(a=>a.uid===uid)
@@ -356,16 +356,6 @@ export class Battle{
      this.damage(a,t,160,true)
     }
     break
-   case 32:{
-    const center={x,z},r=2.8
-    const inRange=t=>!t.structure&&!t.stationary&&dist2(t,center)<=r*r
-    for(const t of enemies)if(inRange(t))interrupt(t,1)
-    this.after(.4,()=>{
-     this.emit('burst',center,{r,tone:0xff5b12})
-     for(const t of this.foes(a))if(inRange(t))this.damage(a,t,320,true)
-    })
-    break
-   }
    case 31:
     if(b)area(b,2.6,220,t=>{if(!t.structure&&!t.stationary)interrupt(t,1)})
     break

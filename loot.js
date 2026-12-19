@@ -1,7 +1,8 @@
 import {canCast} from './tactics.js'
 const key='slop.album.v2',legacy='slop.rewards.v1'
 export const celestialChance=1/10000
-export const rank=[3,0,1,0,1,1,2,0,1,0,1,1,2,0,0,0,1,1,0,0,1,0,1,0,2,1,0,1,0,1,2,1,2,1,3,2,1,2,4,1,2,1],rarity=['Обычная','Редкая','Мифическая','Небесная','Ультрамифическая']
+export const rank=[3,0,1,0,1,1,2,0,1,0,1,1,2,0,0,0,1,1,0,0,1,0,1,0,2,1,0,1,0,1,2,1,-1,1,3,2,1,2,4,1,2,1],rarity=['Обычная','Редкая','Мифическая','Небесная','Ультрамифическая']
+export const activeIds=rank.flatMap((r,i)=>r<0?[]:[i])
 export const chances=[[70,25,5],[40,45,15],[15,45,40]]
 export const boxes=['Лазурный','Магический','Легендарный']
 export const starter=[11,19,3,15,7,21,16,10],maxLevel=6
@@ -13,18 +14,21 @@ export function treasury(heroes){
   let data,old
   try{data=JSON.parse(localStorage.getItem(key));old=JSON.parse(localStorage.getItem(legacy))}catch{}
   const rows=heroes.map((_,i)=>{
+   if(rank[i]<0)return {owned:false,level:1,copies:0,bonus:{hp:0,dmg:0,charge:0}}
    const row=data?.rows?.[i],bonus={}
    for(const k of stats){
     const val=row?.bonus?.[k]??old?.[i]?.[k]
     bonus[k]=integer(val,0,25)?val:0
    }
-   const owned=[2,5,8,9,12,14,17,18,20,22,23,26,28,30,31,32,33,34,35,36,37,38,39,40,41].includes(i)||starter.includes(i)||Object.values(bonus).some(Boolean)||row?.owned===true
+   const owned=[2,5,8,9,12,14,17,18,20,22,23,26,28,30,31,33,34,35,36,37,38,39,40,41].includes(i)||starter.includes(i)||Object.values(bonus).some(Boolean)||row?.owned===true
    return {owned,level:owned&&integer(row?.level,1,maxLevel)?row.level:1,copies:owned&&integer(row?.copies,0,1e6)?row.copies:0,bonus}
   })
   const valid=deck=>Array.isArray(deck)&&[4,8].includes(deck.length)&&new Set(deck).size===deck.length&&deck.every(i=>integer(i,0,heroes.length-1)&&rows[i].owned)
   const active=integer(data?.active,0,2)?data.active:0
   const decks=[starter,[7,21,9,15,20,26,16,12],[22,19,3,14,11,28,18,17]].map((fallback,n)=>{
-   const deck=data?.decks?.[n]??(n===active?data?.deck:null)
+   const saved=data?.decks?.[n]??(n===active?data?.deck:null)
+   // Replace only the removed slot with an owned starter outside this deck.
+   const deck=Array.isArray(saved)?saved.map(i=>rank[i]<0?starter.find(id=>!saved.includes(id)):i):null
    return valid(deck)?[...new Set([...deck,...starter])].slice(0,8):fallback.slice()
   })
   return {rows,decks,active,deck:decks[active],welcome:data?.welcome===true,dry:integer(data?.dry,0,2)?data.dry:0}
@@ -66,7 +70,7 @@ export function treasury(heroes){
   if(welcome&&album.welcome)return null
   const roll=random(),tier=welcome?1:roll<.57?0:roll<.90?1:2
   const celestial=!welcome&&random()<celestialChance
-  const pool=album.rows.map((_,i)=>i).slice(1),locked=pool.filter(i=>!album.rows[i].owned)
+  const pool=activeIds.filter(i=>i!==0),locked=pool.filter(i=>!album.rows[i].owned)
   const guarantee=(welcome||album.dry>=2)&&locked.length
   // Pick a rarity first, then an eligible hero within that rarity.
   const allowed=guarantee?locked:pool

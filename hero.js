@@ -3,7 +3,6 @@ import {streetPair} from './street-pair.js'
 import {relic,trunk} from './relics.js'
 import {messenger} from './messenger.js'
 import {slop} from './slop.js'
-import {duo} from './duo.js'
 import {wolf,goose,capybara} from './mascots.js'
 import {menagerie} from './menagerie.js'
 import {PI,TAU,sin,cos,abs,max,C,V,group,stone,metal,silk,skin,lit,mesh,ball,box,cyl,tor,rod,line,geo,shape,batch,glow} from './mesh.js'
@@ -411,7 +410,6 @@ function limb(b,i,s,h,arms,legs){
 }
 import {artes} from './artes.js'
 export function hero(i){
- if(i===32)return duo()
  if(i===36)return trunk()
  if(i===34||i===35)return relic(i===35)
  if(i===33)return slop()

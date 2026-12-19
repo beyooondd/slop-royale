@@ -8,7 +8,6 @@ import portraitDrunk from './art/drunk.jpg'
 import portraitPunk from './art/punk.jpg'
 import portraitMax from './art/messenger.jpg'
 import portraitSlop from './art/slop.jpg'
-import portraitDuo from './art/duo.jpg'
 import portraitP from './art/mister-p.jpg'
 import {Battle,hz,keepHP} from './battle.js'
 import {makeCamera,targeting,squadView} from './field.js'
@@ -18,7 +17,7 @@ import {controls,relativePoint} from './controls.js'
 import {showcase,fullscreen} from './lobby.js'
 import {connectDuel,inviteLink,asRoomId,previousDuel,forgetDuel} from './duel.js'
 import {collection} from './album.js'
-import {treasury,rank,rarity,boxes} from './loot.js'
+import {treasury,activeIds,rank,rarity,boxes} from './loot.js'
 import {makeDial} from './chrono.js'
 import {modes,createBot,draftPairs,decks} from './bot.js'
 import {createRaids} from './raids.js'
@@ -107,7 +106,7 @@ for(let i=0;i<roster.length;i++){
  let model
  Object.defineProperty(models,i,{get:()=>model??=seeded(317+i,()=>indexed(occlude(hero(i))))})
 }
-const pictures=[...portraits,portraitP,portraitDuo,portraitSlop,emblem(false),emblem(true),woodIcon(),portraitMax,portraitAmir,portraitDrunk,portraitPunk,portraitCry].map(src=>'url('+src+')')
+const pictures=[...portraits,portraitP,null,portraitSlop,emblem(false),emblem(true),woodIcon(),portraitMax,portraitAmir,portraitDrunk,portraitPunk,portraitCry].map(src=>'url('+src+')')
 $('left').querySelector('i').style.backgroundImage=pictures[0];$('right').querySelector('i').style.backgroundImage=pictures[1]
 
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
@@ -120,7 +119,7 @@ const bank={
  get active(){return temporaryDeck?-1:mainBank.active},
  get deck(){return temporaryDeck?.slice()||mainBank.deck},
  get welcome(){return !temporaryDeck&&mainBank.welcome},
- get owned(){return temporaryDeck?roster.length:mainBank.owned},
+ get owned(){return temporaryDeck?activeIds.length:mainBank.owned},
  get saved(){return mainBank.saved},
  values(i){
   const row=mainBank.values(i)
@@ -150,7 +149,7 @@ function savedDraft(){
   const data=JSON.parse(sessionStorage.getItem(draftKey))
   if(!data||Date.now()-data.time>1800000||data.mine.length!==8||data.other.length!==8)return null
   const cards=[...data.mine,...data.other]
-  if(new Set(cards).size===16&&cards.every(i=>Number.isInteger(i)&&roster[i]))return data
+  if(new Set(cards).size===16&&cards.every(i=>Number.isInteger(i)&&rank[i]>=0))return data
  }catch{}
  return null
 }
@@ -267,7 +266,7 @@ function draft(choices=draftPairs(),submit=null){
    const i=ids[submit&&seatMe<0?k-4:k],slot=document.createElement('span')
    if(i==null)slot.textContent='?'
    else{
-    slot.dataset.hero=i;slot.dataset.rank=rank[i];slot.style.backgroundImage=pictures[i]
+    slot.dataset.hero=i;slot.dataset.rank=rank[i];slot.style.setProperty('--picture',pictures[i]);slot.style.backgroundImage=pictures[i]
     slot.title=roster[i].name
     slot.innerHTML='<em>'+roster[i].cost+'</em>'
     if(k===ids.length-1+(submit&&seatMe<0?4:0))slot.className='dealt'
@@ -516,7 +515,7 @@ function finishRound(dif,description,welcome=false){
     const copies=prize.copies?'+'+prize.copies+' '+['','карта','карты','карты'][prize.copies]:''
     const details=[copies,prize.gain?prize.label+' +'+prize.gain+'%':''].filter(Boolean).join(' · ')
     text.innerHTML='<span class="prizeFace"></span><span class="prizeName">'+roster[prize.i].name+'<b>'+(prize.isNew?'Новый герой!':copies)+'</b><small>'+(prize.isNew?details:prize.gain?prize.label+' +'+prize.gain+'%':'')+(prize.saved?'':' • До закрытия игры')+'</small></span>'
-    text.firstChild.dataset.hero=prize.i;text.firstChild.dataset.rank=rank[prize.i];text.firstChild.style.backgroundImage=pictures[prize.i]
+    text.firstChild.dataset.hero=prize.i;text.firstChild.dataset.rank=rank[prize.i];text.firstChild.style.setProperty('--picture',pictures[prize.i]);text.firstChild.style.backgroundImage=pictures[prize.i]
     text.firstChild.style.borderColor=rarityColor[rank[prize.i]]
     text.querySelector('.prizeName').insertAdjacentHTML('afterbegin',badge(prize.i))
    }
@@ -631,7 +630,7 @@ function renderHand(replaced=-1){
  const next=myTeam().deck[4]
  $('upcoming').dataset.hero=next
  $('upcoming').dataset.rank=rank[next]
- $('upcoming').style.backgroundImage=pictures[next]
+ $('upcoming').style.setProperty('--picture',pictures[next]);$('upcoming').style.backgroundImage=pictures[next]
  $('upcoming').textContent=roster[next].name
  const els=game.hand(seatMe).map((i,n)=>{
   const el=cards[i],h=roster[i]
@@ -903,9 +902,9 @@ function galleryView(i){
  modal.hidden=false;modal.className='show';hud.hidden=true
  let h=duel?roster[i]:bank.values(i)
  studio.add(models[i]);halo.material.color.set(h.tone);studio.background=C(0x0d1529)
- modal.innerHTML='<div class="panel"><div id="tabs">'+pictures.map((src,j)=>'<button data-hero="'+j+'" data-rank="'+rank[j]+'" aria-label="'+roster[j].name+'" style="background-image:'+src+';'+(j===i?'border-color:#ffe295':'')+'"></button>').join('')+'</div><small>'+h.job+'　 •　'+h.cost+' энергии</small>'+badge(i)+'<h1>'+h.name+'</h1><p>'+(h.radius?'Радиус '+h.radius:'Здоровье '+h.hp)+'　　 Урон　'+h.dmg+'</p>'+(h.bonus&&Object.values(h.bonus).some(Boolean)?'<p class="boost">Здоровье +'+h.bonus.hp+'% · Атака +'+h.bonus.dmg+'% · Заряд +'+h.bonus.charge+'%</p>':'')+'<small>'+h.skill+'</small><p>'+h.info+'</p><button class="action" id="attack">Показать атаку</button><p style="text-align:center;font-size:1.64cqh">Потяните за модель, чтобы повернуть</p></div><button class="round">×</button>'
+ modal.innerHTML='<div class="panel"><div id="tabs">'+activeIds.map(j=>'<button data-hero="'+j+'" data-rank="'+rank[j]+'" aria-label="'+roster[j].name+'" style="--picture:'+pictures[j]+';background-image:var(--picture);'+(j===i?'border-color:#ffe295':'')+'"></button>').join('')+'</div><small>'+h.job+'　 •　'+h.cost+' энергии</small>'+badge(i)+'<h1>'+h.name+'</h1><p>'+(h.radius?'Радиус '+h.radius:'Здоровье '+h.hp)+'　　 Урон　'+h.dmg+'</p>'+(h.bonus&&Object.values(h.bonus).some(Boolean)?'<p class="boost">Здоровье +'+h.bonus.hp+'% · Атака +'+h.bonus.dmg+'% · Заряд +'+h.bonus.charge+'%</p>':'')+'<small>'+h.skill+'</small><p>'+h.info+'</p><button class="action" id="attack">Показать атаку</button><p style="text-align:center;font-size:1.64cqh">Потяните за модель, чтобы повернуть</p></div><button class="round">×</button>'
  modal.querySelector('.round').onclick=close
- ;[...$('tabs').children].forEach((el,j)=>el.onclick=()=>galleryView(j))
+ ;[...$('tabs').children].forEach((el,j)=>el.onclick=()=>galleryView(activeIds[j]))
  $('attack').onclick=()=>{trial=1;note(420,.44,.06,73,'triangle')}
 }
 $('gallery').onclick=()=>{if(!game.stop&&!duel)galleryView(lineup[0])}

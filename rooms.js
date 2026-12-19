@@ -3,13 +3,13 @@ import {mailbox} from './mailbox.js'
 // Coordinates are hundredths of a world unit. Positive uid means 'cast this unit'.
 import {rank} from './loot.js'
 import {draftPairs} from './bot.js'
-export const protocol=14
+export const protocol=15
 // Keep pending friend requests across battle protocol upgrades.
 export const mailboxVersion=11
 export const seatsFor=mode=>mode==='teams'?[1,2,-1,-2]:mode==='trio'?[1,-1,2]:[1,-1]
 export const maxTicks=18000
 const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max
-const validDeck=d=>Array.isArray(d)&&d.length===8&&new Set(d).size===8&&d.every(i=>integer(i,0,rank.length-1))
+const validDeck=d=>Array.isArray(d)&&d.length===8&&new Set(d).size===8&&d.every(i=>integer(i,0,rank.length-1)&&rank[i]>=0)
 export function validStream(through,actions,deck){
  if(!integer(through,0,maxTicks)||!Array.isArray(actions)||actions.length>480)return false
  let last=1

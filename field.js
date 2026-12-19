@@ -356,7 +356,7 @@ export function squadView(scene,models,camera,fire){
     }else v.m.userData.pose(t,a.walk,a.swing,a.cast,a.foot)
     v.light.material.opacity=shield?.88:deploy?.78:.32
     v.light.scale.setScalar(a.body*(shield?7.6:4.2))
-    top=scaleOf(a.i)*(a.mini?1.24:a.foot?1.18:a.i===32||a.i===40?2.31:a.i===2||a.i===11||a.i===4?2.48:a.i===13?1.68:2.09)+v.body.position.y
+    top=scaleOf(a.i)*(a.mini?1.24:a.foot?1.18:a.i===40?2.31:a.i===2||a.i===11||a.i===4?2.48:a.i===13?1.68:2.09)+v.body.position.y
    }
    const p=camera.project(a.x,top+y,a.z,side)
    // Stagger nearby labels instead of painting numbers on top of one another.

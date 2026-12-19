@@ -256,7 +256,7 @@ export function battleEffects(scene,camera,note){
   }
   if(a.i===37)return outage(a)
   rumble=.084
-  blast(a.x,a.z,a.tone,a.i===32?2.8:1.55)
+  blast(a.x,a.z,a.tone,1.55)
   if(a.i===30){
    const {x,z}=a
    note(155,.65,.1,32,'triangle');rumble=.16
